@@ -6,29 +6,26 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { ExecutiveCampaignPage } from './pages/ExecutiveCampaignPage';
 import { ExecutiveInterviewSetupPage } from './pages/ExecutiveInterviewSetupPage';
 import { ExecutiveApplicationsPage } from './pages/ExecutiveApplicationsPage';
+import { PublicCampaignPage } from './pages/PublicCampaignPage';
+import { ApplyPage } from './pages/ApplyPage';
+import { ApplicantApplicationsPage, ApplicantApplicationDetailPage } from './pages/ApplicantApplicationsPage';
 import { ExecutiveSchedulingPage } from './pages/ExecutiveSchedulingPage';
-import {
-  ApplicationDetailStubPage,
-  ApplyStubPage,
-  ExecutiveRouteStubPage,
-  InterviewerInterviewsStubPage,
-  MyApplicationsStubPage,
-  PublicCampaignStubPage
-} from './pages/StubPages';
+import { InterviewerInterviewsPage } from './pages/InterviewerInterviewsPage';
+import { ExecutiveResultsPage } from './pages/ExecutiveResultsPage';
 
 export function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<PublicCampaignStubPage />} />
+          <Route path="/" element={<PublicCampaignPage />} />
           <Route path="/login" element={<LoginPage />} />
 
           <Route
             path="/apply"
             element={
               <ProtectedRoute allowedRoles={['applicant']}>
-                <ApplyStubPage />
+                <ApplyPage />
               </ProtectedRoute>
             }
           />
@@ -36,7 +33,7 @@ export function App() {
             path="/applications"
             element={
               <ProtectedRoute allowedRoles={['applicant']}>
-                <MyApplicationsStubPage />
+                <ApplicantApplicationsPage />
               </ProtectedRoute>
             }
           />
@@ -44,7 +41,7 @@ export function App() {
             path="/applications/:id"
             element={
               <ProtectedRoute allowedRoles={['applicant']}>
-                <ApplicationDetailStubPage />
+                <ApplicantApplicationDetailPage />
               </ProtectedRoute>
             }
           />
@@ -53,7 +50,7 @@ export function App() {
             path="/interviewer/interviews"
             element={
               <ProtectedRoute allowedRoles={['interviewer']}>
-                <InterviewerInterviewsStubPage />
+                <InterviewerInterviewsPage />
               </ProtectedRoute>
             }
           />
@@ -94,13 +91,7 @@ export function App() {
             path="/executive/results"
             element={
               <ProtectedRoute allowedRoles={['executive']}>
-                <ExecutiveRouteStubPage
-                  title="Final Results"
-                  heading="Final Recruitment Results"
-                  stepLabel="Step C11"
-                  endpointHint="GET /api/results"
-                  subtitle="Record Pass/Fail decisions and publish final results to applicants."
-                />
+                <ExecutiveResultsPage />
               </ProtectedRoute>
             }
           />
