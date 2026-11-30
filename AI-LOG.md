@@ -152,3 +152,52 @@ Changed: Fixed five defects caught during C8/C9 review:
 5. `client/src/pages/ExecutiveSchedulingPage.jsx`: Handled `onCancel` on `<dialog>` so pressing `Esc` keeps `showConfirmDialog` state in sync, and added a `<Link to="/executive/applications">` inside the `409` error alert when applications still need closing or screening.
 Rejected: Rejected reading non-existent `schedule.interviewers`/`schedule.rooms` fields from `/api/schedule`, letting `.data-table` stretch `.sched-layout` past `360px`, leaving `Generate Draft` enabled with `0` shortlisted applicants, skipping client-side validation on generate parameters, and letting native `<dialog>` `Esc` dismissal desync React state.
 
+
+
+### 2026-11-29 — Build Public Campaign Landing Page (Step C1)
+Tool: ChatGPT
+Asked for: Implement the approved C1 public campaign layout using the three supplied ClubFlow UI screenshots as visual references, while preserving the existing design system and API contract.
+Kept: Existing public route `/`, `GET /api/campaign/public`, shared `apiClient`, `ApiError`, `LoadingState`, `ErrorState`, and `EmptyState`; no changes to `docs/api/` or `mock/`.
+Changed: Added `client/src/pages/PublicCampaignPage.jsx` with public navigation, campaign hero/status, recruitment timeline, API-derived department/position/quota summaries, department-grouped position cards with requirements, application instructions, and Apply navigation to `/apply`, allowing the existing `ProtectedRoute` to prompt sign-in and return Applicants to the requested route. Added C1-specific responsive styles to `client/src/styles/index.css`, routed `/` to the new page in `client/src/App.jsx`, and updated `FRONTEND.md` to mark C1 implemented. The page handles loading, retryable API/network errors, `CAMPAIGN_NOT_PUBLISHED` (404), and empty positions.
+Rejected: Rejected reusing the Executive `Layout`/sidebar for the public page because C1 is visitor-facing; rejected hardcoded campaign and position content in favor of the public campaign API response.
+Verification: Confirmed `GET /api/campaign/public` returns `200` with 4 positions in `MOCK_MODE=normal`, `200` with an empty positions array in `MOCK_MODE=empty`, and the contract-shaped `500` error in `MOCK_MODE=error`. Production build could not be run in this environment because `npm ci` timed out and Vite dependencies were not installed; run `cd client && npm ci && npm run build` locally. The unpublished-campaign `404` branch is implemented from the documented contract but was not manually exercised.
+
+
+### 2026-11-29 — Build Applicant Application Form (Step C5)
+Tool: ChatGPT
+Asked for: Continue the ClubFlow Phase 2 applicant workflow by implementing C5 at `/apply`.
+Kept: Contract-first behavior from `docs/api/03-applications.md`; applicant-only protected route; shared `Layout`, API client, AuthContext, and PA#2 design tokens; relative API paths; no changes to `docs/api/` or `mock/`.
+Changed: Added `client/src/pages/ApplyPage.jsx` with API-loaded campaign positions and public interview slots, student information fields, position summary, PDF type/size/header validation, 300-word motivation limit, selectable availability slots, inline field errors, API 400 mapping, duplicate-application lookup through `GET /api/applications/mine`, campaign-closed handling, submission loading guard, and success state. Connected `/apply` to `ApplyPage`, added responsive C5 styles, and updated `FRONTEND.md`.
+Rejected: Rejected calling `GET /api/interview-setup` from the Applicant screen because the documented endpoint is Executive-only; C5 uses the public campaign response's `availableTimeSlots` instead.
+Verification: Confirmed `GET /api/campaign/public`, successful multipart submission (`201`), and duplicate submission (`409 DUPLICATE_APPLICATION`) against the mock server; confirmed `MOCK_MODE=empty` returns zero positions/slots and `MOCK_MODE=error` returns `500`. `npm ci` timed out in the sandbox, so the Vite production build could not be regenerated here.
+
+
+## C6 — Applicant application tracking
+
+- Added `ApplicantApplicationsPage` at `/applications`, loading only the signed-in applicant’s records from `GET /api/applications/mine`.
+- Added `ApplicantApplicationDetailPage` at `/applications/:id`, loading an owned application from `GET /api/applications/:id`; applicant responses do not expose internal screening notes.
+- Added progress, screening status, interview summary, final result, applicant details, motivation statement, submitted CV and selected availability display.
+- CV viewing uses the authenticated `GET /api/applications/:id/cv` request and a temporary browser object URL.
+- Added loading, retryable error, empty and responsive states. No API contract or mock server changes.
+
+
+## C10 — Interviewer Workspace implementation
+
+- Added `client/src/pages/InterviewerInterviewsPage.jsx` and connected it to `/interviewer/interviews` for the Interviewer role.
+- Loads only the signed-in interviewer's confirmed assignments from `GET /api/interviews/mine`; includes loading, retryable error, unconfirmed-schedule, and no-assignment states.
+- Provides CV access through the assigned interview's `cvUrl` using the authenticated API client and blob response. The server remains responsible for enforcing the assigned-interviewer access boundary.
+- Adds a single assessment form per interview with the contract's recommendation values, integer score from 1–10, and required feedback (maximum 1000 characters). Submits to `POST /api/interviews/:id/assessment`; successful submissions become read-only in the UI.
+- Does not modify API specifications or mock server behavior.
+
+
+## C11 — Final Results
+
+Request: Implement the Executive final-results workspace using the existing C11 API contract.
+
+Kept: The `docs/api/` contract and mock server unchanged. Reused the existing authenticated API client, Executive route guard, application shell, design tokens, and C6 applicant result/notification views.
+
+Changed: Added `client/src/pages/ExecutiveResultsPage.jsx`; connected `/executive/results` in `client/src/App.jsx`; added responsive C11 styles in `client/src/styles/index.css`; updated `FRONTEND.md`. The page loads the eligible roster and interviewer assessments, records an independent Pass/Fail decision and optional decision note per application, displays summary counts, blocks publication while decisions are pending, and publishes through the API. It shows a message before C9 schedule confirmation and makes decisions read-only after publication.
+
+Rejected / constraints: Did not expose C10 internal screening notes, alter the API contract, modify mock data/server behavior, or treat an interviewer recommendation as the Executive's final decision. Each application is decided independently, including when one student applied for multiple positions.
+
+Checks: Source-level review against `docs/api/05-interviews-and-results.md`; production build and browser interaction checks remain to be run in the user's environment if dependencies are unavailable here.
