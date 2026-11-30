@@ -120,3 +120,77 @@ Build Steps C8 & C9 (`/executive/scheduling`) in `client/src/` in Folder PA3 (do
 - Support `Edit`/`Resolve`/`+ Assign Slot` modal, `Save Changes`, and `Export Timetable`.
 - `Approve & Confirm Schedule` (C9): show summary; refuse confirmation if any row is `Unassigned` or `Conflict` (naming them); once confirmed, show `Confirmed` state and disable editing/saving/regeneration.
 ```
+## Prompt 10 — Build Public Campaign Landing Page (Step C1)
+
+```text
+Read AGENTS.md, FRONTEND.md, the C1 public-campaign API contract, and the existing React client structure. Use the three UI screenshots I supplied as visual references and implement the public campaign landing page for C1:
+- Build the visitor-facing page at `/` using `GET /api/campaign/public` and the existing shared API client and UI components.
+- Match the approved screenshot layout while keeping the existing ClubFlow design tokens and responsive rules.
+- Display the campaign title/status, recruitment timeline, departments and positions, quotas, position requirements, and application instructions using API response data rather than hardcoded content.
+- Provide navigation to `/apply`; preserve the protected-route sign-in and return flow for visitors who are not authenticated.
+- Include loading, retryable error, unpublished-campaign, and empty-position states.
+- Add a unique page title and one `<h1>`, and make the page work at 360px, 768px, and 1280px without horizontal page overflow.
+- Do not modify `docs/api/` or `mock/`, and update `FRONTEND.md` to record C1 as implemented.
+```
+
+---
+
+## Prompt 11 — Build Applicant Application Form (Step C5)
+
+```text
+Read AGENTS.md, FRONTEND.md, `docs/api/03-applications.md`, and the existing Applicant routes and shared components. Implement C5 at `/apply`:
+- Load the public campaign's available positions and interview time slots from the documented public campaign API; do not call Executive-only endpoints.
+- Build an Applicant application form for student details, position selection, PDF CV upload (PDF only, maximum 5 MB), motivation statement (maximum 300 words), and interview availability selection.
+- Submit the application as multipart form data through the shared API client. Show field-level validation errors and map API 400 errors to the relevant fields.
+- Handle duplicate applications by looking up the Applicant's existing applications and directing them to the existing application where appropriate; do not block applications for a different position.
+- Handle a closed/unavailable campaign, loading, retryable errors, empty positions/slots, submission progress, and success feedback. Prevent double submission.
+- Keep the page responsive and accessible with visible labels, a unique page title, and one `<h1>`.
+- Do not modify `docs/api/` or `mock/`; update `FRONTEND.md` when C5 is connected.
+```
+
+---
+
+## Prompt 12 — Build Applicant Application Tracking (Step C6)
+
+```text
+Read AGENTS.md, FRONTEND.md, and `docs/api/03-applications.md` plus `docs/api/05-interviews-and-results.md`. Implement the Applicant's C6 tracking pages:
+- Build `/applications` to load only the signed-in Applicant's applications from `GET /api/applications/mine`.
+- Build `/applications/:id` to load one owned application from `GET /api/applications/:id` and show its progress, CV-screening status, interview information, and final result when published.
+- Display the Applicant's submitted information, motivation statement, CV, and selected availability where provided by the API.
+- Provide authenticated CV viewing through `GET /api/applications/:id/cv`.
+- Do not display internal Executive screening notes or expose another Applicant's data.
+- Include loading, retryable error, empty, and responsive states, and connect both routes with Applicant-only access.
+- Reuse the existing API client and design system. Do not modify `docs/api/` or `mock/`.
+```
+
+---
+
+## Prompt 13 — Build Interviewer Workspace (Step C10)
+
+```text
+Read AGENTS.md, FRONTEND.md, and `docs/api/05-interviews-and-results.md`. Implement C10 at `/interviewer/interviews` for the Interviewer role:
+- Load only the signed-in Interviewer's confirmed assignments from `GET /api/interviews/mine`.
+- Show the interview schedule and relevant application details for each assigned interview.
+- Allow CV access only for applicants assigned to that Interviewer, using the authenticated API client and the documented CV URL/endpoint.
+- Provide one assessment form per interview with the contract's recommendation values, an integer score from 1 to 10, and required feedback up to 1000 characters.
+- Submit assessments to `POST /api/interviews/:id/assessment`; validate inputs, show API errors, prevent duplicate submissions, and make a successfully submitted assessment read-only.
+- Include loading, retryable error, schedule-not-yet-confirmed, and no-assignment states.
+- Enforce the Interviewer role and preserve the server-side assignment access boundary. Do not modify `docs/api/` or `mock/`.
+```
+
+---
+
+## Prompt 14 — Build Executive Final Results Workspace (Step C11)
+
+```text
+Read AGENTS.md, FRONTEND.md, and `docs/api/05-interviews-and-results.md`. Implement the Executive final-results workspace for C11:
+- Build `/executive/results` for the Executive role using the existing authenticated API client and application layout.
+- Load the eligible applications and their submitted interviewer assessments from the documented results endpoint.
+- Let the Executive record an independent Pass or Fail decision and an optional decision note for every eligible application; do not treat the Interviewer's recommendation as the final decision.
+- Display API-derived summary counts and prevent publication while any eligible application is missing a decision.
+- Publish the completed results through the documented publish endpoint and show the published/read-only state afterward.
+- Do not allow final results to be entered before the C9 schedule is confirmed; show a clear explanation when the page is opened early.
+- Keep C10 internal screening/assessment information hidden from Applicants, and ensure Applicants only see their own published results through their C6 pages and notifications.
+- Include loading, retryable error, empty, validation, and responsive states. Do not modify `docs/api/` or `mock/`; update `FRONTEND.md` to record C11.
+```
+
