@@ -2265,7 +2265,7 @@ textarea {
   }
 
   .public-nav-apply {
-    min-height: 40px;
+    min-height: 44px;
     padding-inline: var(--space-3);
     font-size: 0.85rem;
   }
@@ -2640,7 +2640,7 @@ textarea {
   overflow-wrap: anywhere;
 }
 .applicant-tracking-actions { display: flex; justify-content: flex-end; }
-.applicant-back-link { display: inline-block; color: var(--color-primary); font-weight: 650; text-decoration: none; margin-bottom: var(--space-3); }
+.applicant-back-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-primary); font-weight: 650; text-decoration: none; margin-bottom: var(--space-3); }
 .applicant-back-link:hover { text-decoration: underline; }
 .applicant-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
 .applicant-detail-grid .card { margin: 0; min-width: 0; }
