@@ -6,10 +6,6 @@ Submitted by:
 
 Total our team claim: **81 / 100**
 
-## Score revision — 2026-11-30
-
-The score is revised from 79 to **81 / 100** to reflect verified fixes made after the earlier assessment. Criterion 4 increases from 8 to 9 for the C5 campaign-closed submission handling and the C10/C11 corrections. Criterion 6 increases from 3 to 4 because the C6 responsive layout was rechecked at 360, 768 and 1280 px and the two `!important` overrides were removed. The C5 form-value retention check and W3C validation remain outstanding.
-
 ## Criterion Scoring Breakdown & Verification Evidence
 
 | # | Criterion | We Claim | Max | Evidence |
