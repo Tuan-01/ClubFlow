@@ -174,25 +174,26 @@ Verification: Confirmed `GET /api/campaign/public`, successful multipart submiss
 
 ## C6 — Applicant application tracking
 
-- Added `ApplicantApplicationsPage` at `/applications`, loading only the signed-in applicant’s records from `GET /api/applications/mine`.
-- Added `ApplicantApplicationDetailPage` at `/applications/:id`, loading an owned application from `GET /api/applications/:id`; applicant responses do not expose internal screening notes.
-- Added progress, screening status, interview summary, final result, applicant details, motivation statement, submitted CV and selected availability display.
-- CV viewing uses the authenticated `GET /api/applications/:id/cv` request and a temporary browser object URL.
-- Added loading, retryable error, empty and responsive states. No API contract or mock server changes.
+Tool: ChatGPT
+Asked for: Implement the Applicant's application-tracking experience for C6, including an overview of the signed-in applicant's applications and a detail page for each application. Use the existing API contract and shared frontend infrastructure; preserve applicant-only access and do not expose Executive screening notes.
+Kept: Existing API endpoints, authenticated API client, Applicant route protection, shared layout and design tokens. No changes to `docs/api/` or `mock/`.
+Changed: Added `ApplicantApplicationsPage` at `/applications`, loading only the signed-in applicant’s records from `GET /api/applications/mine`. Added `ApplicantApplicationDetailPage` at `/applications/:id`, loading an owned application from `GET /api/applications/:id`. Added progress, screening status, interview summary, final result, applicant details, motivation statement, submitted CV and selected availability display. CV viewing uses the authenticated `GET /api/applications/:id/cv` request and a temporary browser object URL. Added loading, retryable error, empty and responsive states, and connected the routes in the application.
+Rejected / constraints: Did not expose internal screening notes or allow an applicant to access another applicant's records; ownership remains enforced by the API. Did not change the API contract or mock server.
 
 
 ## C10 — Interviewer Workspace implementation
 
-- Added `client/src/pages/InterviewerInterviewsPage.jsx` and connected it to `/interviewer/interviews` for the Interviewer role.
-- Loads only the signed-in interviewer's confirmed assignments from `GET /api/interviews/mine`; includes loading, retryable error, unconfirmed-schedule, and no-assignment states.
-- Provides CV access through the assigned interview's `cvUrl` using the authenticated API client and blob response. The server remains responsible for enforcing the assigned-interviewer access boundary.
-- Adds a single assessment form per interview with the contract's recommendation values, integer score from 1–10, and required feedback (maximum 1000 characters). Submits to `POST /api/interviews/:id/assessment`; successful submissions become read-only in the UI.
-- Does not modify API specifications or mock server behavior.
+Tool: ChatGPT
+Asked for: Implement the C10 Interviewer workspace at `/interviewer/interviews` using the existing API contract. Show only the signed-in interviewer's confirmed interview assignments, provide access to the assigned applicants' CVs, and allow the interviewer to submit one assessment for each assigned interview.
+Kept: Existing API specifications, authenticated API client, role-protected routing, shared layout and design tokens. No changes to `docs/api/` or `mock/`.
+Changed: Added `client/src/pages/InterviewerInterviewsPage.jsx` and connected it to `/interviewer/interviews` for the Interviewer role. Loads only the signed-in interviewer's confirmed assignments from `GET /api/interviews/mine`; includes loading, retryable error, unconfirmed-schedule, and no-assignment states. Provides CV access through the assigned interview's `cvUrl` using the authenticated API client and blob response. Adds a single assessment form per interview with the contract's recommendation values, integer score from 1–10, and required feedback (maximum 1000 characters). Submits to `POST /api/interviews/:id/assessment`; successful submissions become read-only in the UI.
+Rejected / constraints: Did not provide access to unassigned applicants or interviews, and did not expose Executive-only information. The server remains responsible for enforcing the assigned-interviewer access boundary. Did not modify API specifications or mock server behavior.
 
 
 ## C11 — Final Results
 
-Request: Implement the Executive final-results workspace using the existing C11 API contract.
+Tool: ChatGPT
+Asked for: Implement the Executive final-results workspace for C11 using the existing API contract. Allow the Executive to review eligible applications and interviewer assessments, record an independent Pass/Fail decision with an optional note for each application, and publish the results to applicants.
 
 Kept: The `docs/api/` contract and mock server unchanged. Reused the existing authenticated API client, Executive route guard, application shell, design tokens, and C6 applicant result/notification views.
 
