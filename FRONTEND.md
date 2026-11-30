@@ -1,4 +1,4 @@
-# ClubFlow — Frontend Documentation (PA#3 · Part 1)
+# ClubFlow — Frontend Documentation (PA#3)
 
 > **Scope note:** This document covers the frontend implementation completed by both team members for PA#3, including the Public, Authentication, Executive, Applicant, and Interviewer interfaces. All steps from C1 to C11 have been implemented.
 ---
@@ -74,9 +74,7 @@ All routes use `BrowserRouter` (clean paths without `#`). Any unknown path rende
 
 ## 5. Product owner decisions
 
-Product owner decisions and their supporting references should be documented here once confirmed.
-
-This section covers behavioral decisions that affect implementation, such as applicant views after rejection, duplicate submissions, scheduling edge cases, and result publication rules.
+No separate Product Owner forum posts were relied on beyond the official PA#3 brief (`ClubFlow-final-project-brief.pdf`) and rubric (`PA3-rubric.pdf`). Behavioral choices (applicant view of screening/rejection status without internal notes, duplicate-application handling, C9 schedule confirmation gate, and post-publication read-only lock) follow the brief and `docs/api/`.
 
 ---
 
@@ -88,4 +86,9 @@ This section covers behavioral decisions that affect implementation, such as app
 - Plain CSS (via Vite) — Zero-dependency stylesheets bundled into the Vite build, reusing PA#2 design tokens (4 px spacing scale, 16 px body text, WCAG AA contrast, responsive `360`/`768`/`1280` px layouts, zero `!important`).
 
 ---
+
+## 7. Not done
+
+- All main-flow steps (**C1–C11**) are implemented and wired to the mock API in `client/src/` and built into `client/dist/`.
+- Outstanding QA checks (running W3C Nu HTML Validator on rendered HTML of all main screens and explicitly verifying retention of every entered C5 field value after `409 CAMPAIGN_CLOSED`) are recorded in `SELF_ASSESSMENT_REPORT.md`.
 
