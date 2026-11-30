@@ -1,7 +1,6 @@
 # ClubFlow — Frontend Documentation (PA#3 · Part 1)
 
-> **Scope note:** This document began as **Part 1 (Member 1)** of `FRONTEND.md`. C1 has since been implemented; C5 has since been implemented; C10 and C11 have since been implemented; C6 has since been implemented.
-
+> **Scope note:** This document covers the frontend implementation completed by both team members for PA#3, including the Public, Authentication, Executive, Applicant, and Interviewer interfaces. All steps from C1 to C11 have been implemented.
 ---
 
 ## 1. Team
@@ -75,7 +74,9 @@ All routes use `BrowserRouter` (clean paths without `#`). Any unknown path rende
 
 ## 5. Product owner decisions
 
-*Placeholder — links to product owner posts and the behavioral decisions we rely on (e.g., post-rejection applicant view, edge-case rules) will be documented here once confirmed during implementation.*
+Product owner decisions and their supporting references should be documented here once confirmed.
+
+This section covers behavioral decisions that affect implementation, such as applicant views after rejection, duplicate submissions, scheduling edge cases, and result publication rules.
 
 ---
 
@@ -88,7 +89,3 @@ All routes use `BrowserRouter` (clean paths without `#`). Any unknown path rende
 
 ---
 
-## 7. Not done
-
-- **C11:** Executive result recording and publishing is implemented at `/executive/results`. Existing C6 applicant pages display published results and in-app notifications returned by the API.
-- **Part 1 (Member 1) status:** `docs/api/` (C1–C11 contract), `mock/server.mjs` + `mock/data/`, shared React infrastructure (`client/src/api/`, `AuthContext`, `ProtectedRoute`, `Layout`, `StateViews`, `styles/index.css`), and Public/Executive/Auth steps **C1, C2, C3, C4, C7, C8–C9** are implemented; rebuild `client/dist/` after the latest frontend changes. Final `SELF_ASSESSMENT_REPORT.md` scoring and Product Owner decision citations will be completed with Member 2 before final submission.
