@@ -56,6 +56,7 @@ export function ApplyPage() {
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [campaignClosedError, setCampaignClosedError] = useState(false);
   const [successApplication, setSuccessApplication] = useState(null);
   const [duplicateApplication, setDuplicateApplication] = useState(null);
   const requestRef = useRef(null);
@@ -114,7 +115,7 @@ export function ApplyPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (isSubmitting || !campaign?.applicationsOpen) return;
+    if (isSubmitting || campaignClosedError || !campaign?.applicationsOpen) return;
     setHasAttemptedSubmit(true);
     setSubmitError('');
     setDuplicateApplication(null);
@@ -165,8 +166,8 @@ export function ApplyPage() {
           setSubmitError('You have already applied for this position. Open My Applications to view your existing submission.');
         }
       } else if (error instanceof ApiError && error.status === 409 && error.code === 'CAMPAIGN_CLOSED') {
+        setCampaignClosedError(true);
         setSubmitError('This recruitment campaign has closed and is no longer accepting applications.');
-        setCampaign((current) => current ? { ...current, applicationsOpen: false } : current);
       } else {
         setSubmitError(error.message || 'Your application could not be submitted. Please try again.');
       }
@@ -207,14 +208,14 @@ export function ApplyPage() {
       <div className="page-header">
         <div className="page-header-top">
           <div><p className="apply-eyebrow">{campaign.clubName}</p><h1>Submit your application</h1><p className="page-subtitle">Complete the form below to apply for a position in {campaign.name}.</p></div>
-          <span className={`badge ${campaign.applicationsOpen ? 'badge-success' : 'badge-warning'}`}>{campaign.applicationsOpen ? 'Applications Open' : 'Applications Closed'}</span>
+          <span className={`badge ${campaign.applicationsOpen && !campaignClosedError ? 'badge-success' : 'badge-warning'}`}>{campaign.applicationsOpen && !campaignClosedError ? 'Applications Open' : 'Applications Closed'}</span>
         </div>
       </div>
 
-      {!campaign.applicationsOpen ? (
+      {!campaign.applicationsOpen && !campaignClosedError ? (
         <EmptyState title="Applications are closed" message="This recruitment campaign is no longer accepting applications." action={{ to: '/', label: 'Return to campaign page' }} />
       ) : campaign.positions?.length === 0 ? (
-        <EmptyState title="No positions are available" message="There are currently no positions listed for this campaign." action={{ to: '/', label: 'Return to campaign page' }} />
+         <EmptyState title="No positions are available" message="There are currently no positions listed for this campaign." action={{ to: '/', label: 'Return to campaign page' }} />
       ) : (
         <form className="apply-form" onSubmit={handleSubmit} noValidate>
           <section className="card apply-section" aria-labelledby="apply-position-heading">
@@ -259,7 +260,7 @@ export function ApplyPage() {
 
           {submitError && <div className="alert alert-danger" role="alert"><div className="alert-content"><p className="alert-title">Unable to submit application</p><p>{submitError}</p></div></div>}
           {duplicateApplication && <div className="alert alert-warning" role="alert"><div className="alert-content"><p className="alert-title">You have already applied for this position</p><p>{duplicateApplication.id ? `Your existing application is ${duplicateApplication.id}.` : 'Your existing application is available in My Applications.'}</p></div><Link to={duplicateApplication.id ? `/applications/${duplicateApplication.id}` : '/applications'} className="btn btn-outline">View existing application</Link></div>}
-          <div className="apply-submit-row"><p className="text-muted">Fields marked with <span className="required-mark">*</span> are required.</p><button type="submit" className="btn btn-primary apply-submit-button" disabled={isSubmitting || slotsAvailable.length === 0}>{isSubmitting ? 'Submitting...' : 'Submit Application'}</button></div>
+          <div className="apply-submit-row"><p className="text-muted">Fields marked with <span className="required-mark">*</span> are required.</p><button type="submit" className="btn btn-primary apply-submit-button" disabled={isSubmitting || campaignClosedError || slotsAvailable.length === 0}>{isSubmitting ? 'Submitting...' : 'Submit Application'}</button></div>
         </form>
       )}
     </Layout>

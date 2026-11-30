@@ -30,6 +30,7 @@ export function ExecutiveResultsPage() {
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState('');
   const [publishMessage, setPublishMessage] = useState('');
+  const [showPublishConfirmation, setShowPublishConfirmation] = useState(false);
 
   const loadResults = useCallback(async (signal) => {
     setLoading(true);
@@ -108,8 +109,7 @@ export function ExecutiveResultsPage() {
   };
 
   const publishResults = async () => {
-    if (!allDecided || data?.resultsPublished || publishing) return;
-    if (!window.confirm('Publish all final results? Applicants will be notified, and decisions will become read-only.')) return;
+    if (!allDecided || data?.resultsPublished || publishing || hasUnsavedDrafts) return;
     setPublishing(true);
     setPublishError('');
     setPublishMessage('');
@@ -117,6 +117,7 @@ export function ExecutiveResultsPage() {
       const response = await apiClient.post('/api/results/publish', {});
       setData((current) => ({ ...current, resultsPublished: true, publishedAt: response.publishedAt }));
       setPublishMessage(`Results published successfully. ${response.notifiedCount} application notification(s) sent.`);
+      setShowPublishConfirmation(false);
     } catch (err) {
       setPublishError(err.message || 'Unable to publish results.');
     } finally {
@@ -232,10 +233,21 @@ export function ExecutiveResultsPage() {
                 {hasUnsavedDrafts ? <p className="field-error">You have unsaved changes. Save each decision before publishing.</p> : null}
                 {publishError ? <p className="field-error" role="alert">{publishError}</p> : null}
                 {publishMessage ? <p className="field-success" role="status">{publishMessage}</p> : null}
+                {showPublishConfirmation ? (
+                  <div className="results-publish-confirmation" role="group" aria-label="Confirm publishing results">
+                    <p>Publish all final results? Applicants will be notified, and decisions will become read-only.</p>
+                    <div className="results-publish-confirmation-actions">
+                      <button type="button" className="btn btn-outline" onClick={() => setShowPublishConfirmation(false)} disabled={publishing}>Cancel</button>
+                      <button type="button" className="btn btn-primary" onClick={publishResults} disabled={publishing}>{publishing ? 'Publishing...' : 'Confirm publish'}</button>
+                    </div>
+                  </div>
+                ) : null}
               </div>
-              <button type="button" className="btn btn-primary" onClick={publishResults} disabled={!allDecided || hasUnsavedDrafts || publishing}>
-                {publishing ? 'Publishing...' : 'Publish results'}
-              </button>
+              {!showPublishConfirmation ? (
+                <button type="button" className="btn btn-primary" onClick={() => setShowPublishConfirmation(true)} disabled={!allDecided || hasUnsavedDrafts || publishing}>
+                  Publish results
+                </button>
+              ) : null}
             </section>
           ) : null}
         </>

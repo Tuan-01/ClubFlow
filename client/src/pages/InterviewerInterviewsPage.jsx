@@ -140,7 +140,7 @@ function InterviewCard({ interview, onAssessmentSubmitted }) {
             {fieldErrors.feedback ? <p className="field-error">{fieldErrors.feedback}</p> : null}
           </div>
 
-          {submitError ? <div className="alert alert-error" role="alert">{submitError}</div> : null}
+          {submitError ? <div className="alert alert-danger" role="alert">{submitError}</div> : null}
           <div className="interviewer-submit-row">
             <p className="form-hint">You cannot edit an assessment after submitting it.</p>
             <button type="submit" className="btn btn-primary" disabled={submitting || !feedback.trim()}>{submitting ? 'Submitting...' : 'Submit assessment'}</button>

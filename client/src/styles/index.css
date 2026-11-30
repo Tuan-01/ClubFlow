@@ -2590,7 +2590,7 @@ textarea {
 
 /* Applicant tracking (C6) */
 .applicant-tracking-summary {
-  display: grid !important;
+  display: grid ;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-4);
   margin: 0 0 var(--space-5);
@@ -2624,7 +2624,7 @@ textarea {
 .applicant-detail-heading h2 { margin: var(--space-2) 0 var(--space-1); }
 .applicant-tracking-department { color: var(--color-primary); font-size: 0.8125rem; font-weight: 750; margin-bottom: var(--space-1); }
 .applicant-tracking-meta {
-  display: grid !important;
+  display: grid ;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-5);
   padding: var(--space-4) 0;
@@ -2832,6 +2832,19 @@ textarea {
 }
 .results-publish-panel h2 { margin-bottom: var(--space-1); }
 .results-publish-panel p { margin-bottom: var(--space-1); }
+.results-publish-confirmation {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.results-publish-confirmation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
 .results-gate,
 .results-published-banner { margin-bottom: var(--space-5); }
 .results-published-banner { border-color: var(--color-success-border); background: var(--color-success-bg); }

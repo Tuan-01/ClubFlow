@@ -171,6 +171,11 @@ Changed: Added `client/src/pages/ApplyPage.jsx` with API-loaded campaign positio
 Rejected: Rejected calling `GET /api/interview-setup` from the Applicant screen because the documented endpoint is Executive-only; C5 uses the public campaign response's `availableTimeSlots` instead.
 Verification: Confirmed `GET /api/campaign/public`, successful multipart submission (`201`), and duplicate submission (`409 DUPLICATE_APPLICATION`) against the mock server; confirmed `MOCK_MODE=empty` returns zero positions/slots and `MOCK_MODE=error` returns `500`. `npm ci` timed out in the sandbox, so the Vite production build could not be regenerated here.
 
+### 2026-11-30 — C5 campaign-closed response regression check
+Tool: ChatGPT (guidance); browser DevTools Network panel (manual verification by the team).
+Asked for: Verify that the C5 form handles the `409 CAMPAIGN_CLOSED` response after the campaign is closed, and record the result in the project documentation.
+Verification: Submitted an application while the campaign was closed and inspected the application POST request in DevTools → Network → Fetch/XHR. The request returned HTTP `409`; the page displayed the campaign-closed submission error: “This recruitment campaign has closed and is no longer accepting applications.” This confirms the expected HTTP status and visible error handling. The user-entered field values remaining in the form after the response have not yet been explicitly confirmed, so that part of the regression check remains open.
+
 
 ## C6 — Applicant application tracking
 
@@ -194,11 +199,8 @@ Rejected / constraints: Did not provide access to unassigned applicants or inter
 
 Tool: ChatGPT
 Asked for: Implement the Executive final-results workspace for C11 using the existing API contract. Allow the Executive to review eligible applications and interviewer assessments, record an independent Pass/Fail decision with an optional note for each application, and publish the results to applicants.
-
 Kept: The `docs/api/` contract and mock server unchanged. Reused the existing authenticated API client, Executive route guard, application shell, design tokens, and C6 applicant result/notification views.
-
 Changed: Added `client/src/pages/ExecutiveResultsPage.jsx`; connected `/executive/results` in `client/src/App.jsx`; added responsive C11 styles in `client/src/styles/index.css`; updated `FRONTEND.md`. The page loads the eligible roster and interviewer assessments, records an independent Pass/Fail decision and optional decision note per application, displays summary counts, blocks publication while decisions are pending, and publishes through the API. It shows a message before C9 schedule confirmation and makes decisions read-only after publication.
-
 Rejected / constraints: Did not expose C10 internal screening notes, alter the API contract, modify mock data/server behavior, or treat an interviewer recommendation as the Executive's final decision. Each application is decided independently, including when one student applied for multiple positions.
 
 Checks: Source-level review against `docs/api/05-interviews-and-results.md`; production build and browser interaction checks remain to be run in the user's environment if dependencies are unavailable here.
