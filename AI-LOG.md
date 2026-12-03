@@ -204,3 +204,84 @@ Changed: Added `client/src/pages/ExecutiveResultsPage.jsx`; connected `/executiv
 Rejected / constraints: Did not expose C10 internal screening notes, alter the API contract, modify mock data/server behavior, or treat an interviewer recommendation as the Executive's final decision. Each application is decided independently, including when one student applied for multiple positions.
 
 Checks: Source-level review against `docs/api/05-interviews-and-results.md`; production build and browser interaction checks remain to be run in the user's environment if dependencies are unavailable here.
+
+---
+
+## PA#4
+
+### 2026-12-03 — Initialize Express server architecture, PostgreSQL schema, and idempotent seed (`d706d90`)
+Tool: Antigravity
+Asked for: Scaffold the `server/` Express + PostgreSQL architecture (`express`, `pg`, `bcryptjs`, `jsonwebtoken`, `multer`, `zod`, `dotenv`, `supertest`), `server/.env.example`, `server/src/db/schema.sql`, idempotent `server/src/db/seed.js` (with `exec`, `studentA`, `studentB`, `int-content`, `int-comms` and `A01`–`A08` including `A01`'s seeded `internal_note`), core middleware (`auth.js`, `validate.js`, `errorHandler.js`), upload helper (`upload.js`), `501` route stubs, and smoke tests (`server/test/00-smoke.test.js`).
+Kept: Modular `server/src/` layout (`config/`, `db/`, `middleware/`, `routes/`, `services/`, `utils/`), fail-fast startup validation in `env.js` for `DATABASE_URL` and `JWT_SECRET`, `bcryptjs` password hashing, `multer.memoryStorage()` + `%PDF-` magic-byte validation, restrictive CORS (no wildcard `*` or reflected `Origin`), and idempotent `seed.js`.
+Changed: Verified `npm run seed` twice consecutively on PostgreSQL 17 and confirmed `00-smoke.test.js` passes (`3/3`). (`server/package.json` initially used `node --test "test/**/*.test.js"` without `--test-concurrency=1`, which later caused cross-file DB races when `03-applications.test.js` was added and was fixed in `d243051`.)
+Rejected: Rejected packages requiring native compilation or install scripts (`bcrypt`, `sharp`, `better-sqlite3`) so `npm ci --ignore-scripts` runs offline; rejected committing `server/.env` or `server/uploads/` (excluded in `.gitignore`).
+
+### 2026-12-03 — Update `AGENTS.md` for PA#4 and initialize PA#4 `brief.md` (Prompt 1 · `a81b641`)
+Tool: Antigravity
+Asked for: Update `AGENTS.md` with the PA#4 server stack, `npm ci --ignore-scripts` restriction, and Server Never List (no `.env` commits, no open `cors()`, no SQL string concatenation, never edit/weaken `server/test/`), and initialize `brief.md` for PA#4 with Prompt 1 (preserving PA#3's `brief.md` in Git history).
+Kept: Full PA#4 server stack specification, 8-rule Server & Security Never List, QA verification checklist (idempotent seed, `git diff -- server/test`, git history secret scan), and fresh PA#4 `brief.md`.
+Changed: Nothing went wrong; reviewed `AGENTS.md` against `PA4-rubric-express-back-end.pdf` Criteria 8–10 and verified `git diff -- server/test` was empty.
+Rejected: Rejected removing shared PA#3 frontend constraints from `AGENTS.md`, keeping both Server and Frontend Never Lists intact for end-to-end integration.
+
+### 2026-12-03 — Update API contract docs for PA#4 and `studentB` (Prompt 2 · `6ed3d49`)
+Tool: Antigravity
+Asked for: Add `studentB` (`studentb@clubflow.test`, owns `A03`) to `docs/api/README.md`, audit all examples in `docs/api/01-auth.md`, `02-campaigns.md`, and `03-applications.md` against `server/src/db/seed.js` and `contract-check.mjs`, update token description from PA#3 mock tokens to signed JWT (`<= 24h`), and log every change in `## Changes`.
+Kept: Existing `/api` routes, standard `{ error: { code, message, fields } }` envelope, `{{token:<name>}}` syntax, and top-to-bottom standalone run order on a fresh seed.
+Changed: Auditing `docs/api/03-applications.md` against `server/src/middleware/errorHandler.js` and `server/src/utils/upload.js` caught a PA#3 contract mismatch: one `POST /api/applications` error example combined both a >300-word `motivationStatement` and an oversize `6 MB` CV (`{{file:oversize-cv.pdf:6MB}}`) expecting `400 Bad Request` with both field errors, whereas Multer's in-memory `LIMIT_FILE_SIZE` (`5 MB`) rejects the upload with `413 Payload Too Large` (reporting only `fields.cv`) before the route handler validates `motivationStatement`. Split this into two separate examples (`400 Bad Request` with a 200 KB PDF for >300 words, and `413 Payload Too Large` for the 6 MB PDF), documented `413` in `docs/api/README.md`, updated the new application ID in `POST /api/applications` from `"…"` to `"A09"` to align with `PATCH /api/applications/A09/decision`, clarified identical `401 INVALID_CREDENTIALS` messaging in `01-auth.md`, and recorded all updates under `## Changes` before writing tests or server code. Verified `git diff -- server/test` was empty.
+Rejected: Rejected buffering >5 MB uploads past Multer's limit just to merge `413` and `400` field errors into one response.
+
+### 2026-12-03 — Write failing tests for Auth, JWT, S1, and S2 (Prompt 3 · `59eb533`)
+Tool: Antigravity
+Asked for: Create `server/test/01-auth.test.js` (TDD red phase, without modifying `server/src/` or `00-smoke.test.js`) covering `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`, `HS256` JWT expiry (`<= 24h`), identical `401` on unknown email/wrong password, ignoring client-supplied `role`, invalid/expired/wrong-secret/`alg:none`/tampered tokens, `S1` login injection payloads, and `S2` startup fail-fast when `JWT_SECRET` is empty.
+Kept: 9 tests in `server/test/01-auth.test.js` using `node:test`, `supertest`, `jsonwebtoken`, `spawnSync`, and `helpers.js`.
+Changed: Nothing went wrong; ran `npm test` in `server/` and confirmed all 9 new `01-auth.test.js` tests failed for the expected reason (`501 NOT_IMPLEMENTED`) while `00-smoke.test.js` stayed green (`3/3`), and verified `server/src/` was untouched.
+Rejected: Rejected writing `401`-only tests without a paired valid `200` login check that could falsely pass before implementation.
+
+### 2026-12-03 — Implement Authentication service and routes (Prompt 4 · `536ac61`)
+Tool: Antigravity
+Asked for: Implement `server/src/services/auth.service.js` and `server/src/routes/auth.routes.js` using parameterized `pg` queries, `bcryptjs.compare`, `signAuthToken`, `requireAuth`, and `zod` `validateBody` to pass `server/test/01-auth.test.js` without editing `server/test/`.
+Kept: Parameterized `findUserByEmail`/`findUserById`, normalized 5-field public user shape (`id`, `name`, `email`, `role`, `studentId` — never returning `password_hash`), unified `401 INVALID_CREDENTIALS` error for unknown email and wrong password, and `zod` schema rejecting blank/non-string payloads (including `{"$ne": null}`) while ignoring extra fields such as `role`.
+Changed: Nothing went wrong; ran `git diff -- server/test` (confirmed empty — 0 changes) and `npm test` in `server/` (`12/12` passing across `00-smoke.test.js` and `01-auth.test.js`).
+Rejected: Rejected returning different error messages for unknown email vs. wrong password or reading `role` from `req.body`.
+
+### 2026-12-03 — Write failing tests for Campaigns, Interview Setup, and R1 (Prompt 5 · `198cbf4`)
+Tool: Antigravity
+Asked for: Create `server/test/02-campaigns.test.js` (TDD red phase, without touching `server/src/` or existing tests) covering `GET /api/campaign/public`, `GET /api/campaign`, `PUT /api/campaign/draft`, `POST /api/campaign/publish` (`R1`), `APP_TODAY` `applicationsOpen` evaluation, `POST /api/campaign/close`, unknown/sensitive field rejection/stripping, and `GET/PUT /api/interview-setup`.
+Kept: 16 tests in `server/test/02-campaigns.test.js`, pairing every `400`/`403`/`404`/`409` assertion with a valid `200` control request so no test falsely passes against `501` stubs.
+Changed: Nothing went wrong; ran `npm test` and verified all 16 new tests in `02-campaigns.test.js` failed on `501 NOT_IMPLEMENTED` while `00`–`01` remained green (`12/12`).
+Rejected: Rejected standalone `403` tests that could pass early via existing `requireRole('executive')` middleware on unimplemented routes.
+
+### 2026-12-03 — Implement Campaigns and Interview Setup service and routes (Prompt 6 · `d0c00d7`)
+Tool: Antigravity
+Asked for: Implement all 7 campaign and interview-setup endpoints in `server/src/services/campaigns.service.js` and `server/src/routes/campaigns.routes.js` enforcing Rule `R1`, `withTransaction`, `isScheduleConfirmed()` (`409 SCHEDULE_CONFIRMED`), `APP_TODAY` window check, and parameterized queries, without modifying `server/test/`.
+Kept: `zod` schemas producing per-field `400 VALIDATION_ERROR` keys (`description`, `closingDate`, `interviewDate`, `positions[0].quota`, `slotDurationMinutes`, `selectedRoomIds`), `syncPositions` upsert + safe delete (protecting `applications.position_id` foreign keys), dynamic `09:00`–`12:00` slot generation for `15`/`20`/`30`-minute durations, and stripping of unknown/sensitive fields (`status`, `isReadOnly`).
+Changed: Nothing went wrong; ran `git diff -- server/test` (confirmed empty) and `npm test` in `server/` (`28/28` passing across `00`–`02`).
+Rejected: Rejected deleting and re-inserting all `positions` rows on draft/publish saves, which would violate foreign-key constraints from existing `applications`.
+
+### 2026-12-03 — Write failing tests for Applications, R2, and S5 (Prompt 7 · `edd094d`)
+Tool: Antigravity
+Asked for: Create `server/test/03-applications.test.js` (TDD red phase, without modifying `server/src/` or earlier tests) covering read/export (`GET /mine`, `GET /`, `GET /export`, `GET /:id`, `GET /:id/cv`), Rule `R2` (`POST /api/applications` >300 words, invalid club slot, closed campaign — verifying zero DB rows and zero files written to `UPLOAD_DIR`), and Security `S5` (`5 MB + 1 byte` PDF, HTML disguised as `cv.pdf`, and valid PDF named `../../index.js`).
+Kept: 9 tests in `server/test/03-applications.test.js` with `UPLOAD_DIR` snapshot assertions and DB count checks ensuring rejected uploads store nothing.
+Changed: Nothing went wrong; ran `npm test` and verified all 9 new tests failed on `501 NOT_IMPLEMENTED` while `00`–`02` stayed green (`28/28`).
+Rejected: Rejected testing `R2`/`S5` upload rejection without verifying the actual `UPLOAD_DIR` file listing before and after each rejected request.
+
+### 2026-12-03 — Implement Applications endpoints, R2 validation, and S5 upload handling (Prompt 8 · `d243051`)
+Tool: Antigravity
+Asked for: Implement the 6 read/export/submit application endpoints in `server/src/services/applications.service.js` and `server/src/routes/applications.routes.js` wired to `server/src/utils/upload.js`, enforcing `R2`, `S5`, ownership/role checks, and `internalNote` stripping for non-executives while keeping `PATCH /:id/note` and `PATCH /:id/decision` as `501` stubs, without editing `server/test/`.
+Kept: Static `/mine` and `/export` routes registered before `/:id`, in-memory `cvUploadMiddleware` + `validateUploadedPdf` (`%PDF-` magic bytes & `<= 5 MB`) before `saveValidatedPdf` writes a UUID filename into `UPLOAD_DIR`, parameterized SQL filters + `ALLOWED_APPLICATION_SORT_COLUMNS` allowlist, and sequential `A09`+ ID assignment.
+Changed: **Real defect caught during `npm test`:** After implementing `03-applications.test.js`, running `npm test` across all four suites (`00`–`03`) triggered concurrent `resetAndSeed()` / `resetEmpty()` calls against the shared PostgreSQL database because `node --test` ran test files in parallel by default, causing cross-suite truncate/seed race failures in `02-campaigns.test.js` and `03-applications.test.js`. Fixed in `server/package.json` (`d243051`) by adding `--test-concurrency=1` (`"test": "node --test --test-concurrency=1 \"test/**/*.test.js\""`). Ran `git diff -- server/test` (confirmed empty — 0 lines changed) and `npm test` (`37/37` passing).
+Rejected: Rejected weakening tests or skipping database resets between suites to hide the concurrency race; rejected writing uploaded files to disk before `R2` and `R3` validation succeeded.
+
+### 2026-12-03 — Add failing tests for R3, R4, and S1 search/sort filtering (Prompt 9 · `40b978f`)
+Tool: Antigravity
+Asked for: Append 3 new test groups (`R3` duplicate-position rejection & multi-position independence, `R4` independent `PATCH /:id/decision` and `PATCH /:id/note` without `internalNote` leakage, and `S1` SQL/NoSQL injection payloads including query-object syntax `[$ne]=null` on `GET /api/applications` and `/export`) to `server/test/03-applications.test.js`, keeping 100% of existing Commit 7 tests intact and not editing `server/src/`.
+Kept: 4 new tests appended cleanly (+366 lines, 0 existing lines modified or removed) in `server/test/03-applications.test.js`.
+Changed: **Real defect caught by the new `S1` test (`03-applications.test.js`, `"safely handles SQL and NoSQL-style injection payloads on GET /api/applications and /export without 500 or filter bypass, leaving data and login intact"`):** Running `npm test` after adding these tests failed not only on the expected `501 NOT_IMPLEMENTED` stubs for `R4` (`PATCH /:id/decision`, `PATCH /:id/note`), but also caught an **unexpected `S1` filter-bypass bug** in the already-implemented `GET /api/applications` and `GET /api/applications/export` (`d243051`). Express parsed `?search[$ne]=null`, `?positionId[$ne]=null`, and `?status[$ne]=null` as objects (`{ $ne: 'null' }`), and `normalizeStringParam()` coerced non-strings to `''`, silently dropping the filter and returning all 8 seeded rows (`200`) instead of `0` rows or `400 VALIDATION_ERROR`. Committed the failing tests first (`40b978f`) before fixing in Prompt 10.
+Rejected: Rejected loosening the `[$ne]=null` filter-bypass assertion in `server/test/03-applications.test.js` to accept ignored non-string query objects.
+
+### 2026-12-04 — Implement R3, R4 (`PATCH /:id/note`, `PATCH /:id/decision`) and harden S1 filtering (Prompt 10 · `522af00`)
+Tool: Antigravity
+Asked for: Implement `PATCH /api/applications/:id/note` and `PATCH /api/applications/:id/decision` (with `isScheduleConfirmed()` `409` guard, `zod` validation, single-row updates, and recalculated `statistics`), verify `R3` duplicate-position checks, and fix the `S1` non-string query-parameter filter bypass in `server/src/services/applications.service.js` and `server/src/routes/applications.routes.js` without modifying `server/test/`.
+Kept: `updateNoteSchema` (`string`, 0–1000 chars), `updateDecisionSchema` (`shortlisted` | `rejected`), transactional `updateApplicationNote` and `updateApplicationDecision` scoped strictly to `WHERE id = $2`, and `ALLOWED_APPLICATION_SORT_COLUMNS` / `ALLOWED_SORT_ORDERS` allowlists.
+Changed: Fixed the `S1` query-object filter-bypass defect caught by `03-applications.test.js` (`40b978f`): added `assertValidQueryParamTypes()` in `server/src/services/applications.service.js` (`522af00`) invoked by `buildFilterQueryParts`, `listApplicationsForExecutive`, and `exportApplicationsCsv` so any non-string query param (`search`, `positionId`, `status`, `sortBy`, `sortOrder`, `page`, `pageSize`)—including `[$ne]=null` objects—is rejected with `400 VALIDATION_ERROR` and per-field errors instead of silently coerced to `''`. Verified `git diff -- server/test` was empty (0 changes) and `npm test` in `server/` passed 100% (`41/41`).
+Rejected: Rejected silently coercing non-string query objects to empty strings or interpolating any query parameter into SQL.
