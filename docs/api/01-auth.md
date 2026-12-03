@@ -11,10 +11,10 @@ Handles demo-account sign-in, current-session restoration on reload, and sign-ou
 - **Request body (`application/json`)**:
   - `email` (`string`, required): non-empty valid e-mail address matching a demo account.
   - `password` (`string`, required): non-empty password string.
-- **Success response (`200 OK`)**: Returns a Bearer token (`token-<userId>`) and user summary. `studentId` is a string for applicants and `null` for executive/interviewer accounts.
+- **Success response (`200 OK`)**: Returns a signed JWT Bearer token (`exp` at most 24h) and user summary. `studentId` is a string for applicants and `null` for executive/interviewer accounts.
 - **Error responses**:
   - `400 Bad Request` (`VALIDATION_ERROR`): missing or blank `email` or `password`.
-  - `401 Unauthorized` (`INVALID_CREDENTIALS`): unknown `email` or incorrect `password`.
+  - `401 Unauthorized` (`INVALID_CREDENTIALS`): unknown `email` or incorrect `password` (returns the same error response to avoid account enumeration).
 
 ### Example — Sign in as Applicant (`200 OK`)
 
@@ -172,3 +172,4 @@ Content-Type: application/json
 ## Changes
 
 - `2026-11-25`: Initial authentication endpoints (`login`, `me`, `logout`) defined for step C2.
+- `2026-12-03`: Updated `POST /api/auth/login` token specification from PA#3 mock token (`token-<userId>`) to signed JWT (`<= 24h` expiry), clarified identical `401 INVALID_CREDENTIALS` response for unknown email/wrong password, and verified all examples against `server/src/db/seed.js`.

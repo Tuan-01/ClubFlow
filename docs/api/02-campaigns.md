@@ -577,3 +577,4 @@ Content-Type: application/json
 
 - `2026-11-25`: Initial campaign and interview-setup contract defined for steps C1, C3, C4, and C5/C9 campaign close.
 - `2026-11-26`: Updated `PUT /api/interview-setup` in `mock/server.mjs` to validate interviewer IDs against seeded interviewer users so partial updates do not permanently drop interviewers from future edits.
+- `2026-12-03`: Verified all campaign and interview-setup examples (`GET /api/campaign/public`, `GET /api/campaign`, `PUT /api/campaign/draft`, `POST /api/campaign/publish`, `GET/PUT /api/interview-setup`) run standalone against a fresh `npm run seed` (`server/src/db/seed.js` with `APP_TODAY=2026-11-18`) and match seeded campaign, position, room, slot, and interviewer data.

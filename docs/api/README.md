@@ -20,9 +20,10 @@ All protected endpoints require a Bearer token in the HTTP `Authorization` heade
 Authorization: Bearer <token>
 ```
 
-Tokens are obtained from `POST /api/auth/login` using the demo accounts defined in `FRONTEND.md`:
+Tokens are obtained from `POST /api/auth/login` using the demo accounts defined in `FRONTEND.md` / `BACKEND.md`:
 - `exec` (`exec@clubflow.test`) — role `executive`
 - `studentA` (`studenta@clubflow.test`) — role `applicant` (owns seed applications `A01` and `A02`)
+- `studentB` (`studentb@clubflow.test`) — role `applicant` (owns seed application `A03`)
 - `int-content` (`int-content@clubflow.test`) — role `interviewer` (Content & Design)
 - `int-comms` (`int-comms@clubflow.test`) — role `interviewer` (Communications & Events)
 
@@ -58,11 +59,12 @@ Every error response (`400`, `401`, `403`, `404`, `409`, `500`) uses this single
 |---|---|---|
 | `200` | OK | Successful read, update, publish, close, confirm, or export |
 | `201` | Created | New application submitted (`C5`) or interview assessment submitted (`C10`) |
-| `400` | Bad Request | Missing required fields, invalid formats/dates/durations, PDF > 5 MB or wrong MIME type, statement > 300 words |
+| `400` | Bad Request | Missing required fields, invalid formats/dates/durations, non-PDF file, or statement > 300 words |
 | `401` | Unauthorized | Missing/invalid Bearer token or invalid login credentials |
 | `403` | Forbidden | Authenticated user's role or resource ownership does not permit the action |
 | `404` | Not Found | Referenced campaign, application, assignment, or notification does not exist |
 | `409` | Conflict | Business-rule state conflict (duplicate application, closed campaign, incomplete/conflicting schedule confirmation, read-only after confirmation, duplicate assessment, pending results on publish) |
+| `413` | Payload Too Large | Uploaded CV exceeds the 5 MB limit (`LIMIT_FILE_SIZE` in Multer; returns standard `VALIDATION_ERROR` envelope) |
 | `500` | Internal Server Error | Unexpected server error or `MOCK_MODE=error` simulation (returns the standard error shape) |
 
 ---
@@ -110,3 +112,4 @@ All paths are relative to the server origin and begin with `/api`. Resource file
 ## Changes
 
 - `2026-11-25`: Initial API contract authored covering steps C1–C11 before mock or React client implementation.
+- `2026-12-03`: Added `studentB` (`studentb@clubflow.test`, owns seed application `A03`) to `## Authentication` to align with `server/src/db/seed.js` for PA#4, and documented `413 Payload Too Large` for Multer `LIMIT_FILE_SIZE` CV upload rejections.

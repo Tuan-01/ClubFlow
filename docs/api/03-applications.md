@@ -84,13 +84,14 @@ Content-Type: application/json
   - `motivationStatement` (`string`, required, **1 to 300 words**).
   - `availabilitySlots` (`string[]`, required, at least 1 slot — send repeated `-F availabilitySlots=...` fields).
   - `cv` (`file`, required): **PDF only** (`application/pdf` and `%PDF` header), **maximum 5 MB (`5242880` bytes)**.
-- **Success response (`201 Created`)**: Creates a separate application record for the chosen position without affecting the applicant's other applications.
+- **Success response (`201 Created`)**: Creates a separate application record (sequentially assigned ID `A09` after seeded `A01`–`A08`) for the chosen position without affecting the applicant's other applications.
 - **Error responses**:
-  - `400 Bad Request` (`VALIDATION_ERROR`): missing required fields, non-PDF file, CV > 5 MB, or motivation statement > 300 words.
+  - `400 Bad Request` (`VALIDATION_ERROR`): missing required fields, invalid availability slot, non-PDF file (`%PDF-` check), or motivation statement > 300 words.
   - `401 Unauthorized` (`UNAUTHORIZED`)
   - `403 Forbidden` (`FORBIDDEN`): caller is not an Applicant.
   - `409 Conflict` (`DUPLICATE_APPLICATION`): applicant already applied to `positionId` in this campaign (client uses `GET /api/applications/mine` to open the existing application).
   - `409 Conflict` (`CAMPAIGN_CLOSED`): campaign is closed or not published.
+  - `413 Payload Too Large` (`VALIDATION_ERROR`): CV file exceeds 5 MB (`5242880` bytes; rejected in memory by upload middleware before storage).
 
 ### Example — Submit application for an additional position (`201 Created`)
 
@@ -116,7 +117,7 @@ Content-Type: application/json
 
 {
   "application": {
-    "id": "…",
+    "id": "A09",
     "campaignId": "camp-2026-fall",
     "positionId": "pos-design",
     "positionTitle": "Design & Media Specialist",
@@ -174,7 +175,7 @@ Content-Type: application/json
 }
 ```
 
-### Example — Reject CV over 5 MB and statement over 300 words (`400 Bad Request`)
+### Example — Reject statement over 300 words (`400 Bad Request`)
 
 ```sh
 curl -i http://localhost:3001/api/applications \
@@ -188,7 +189,7 @@ curl -i http://localhost:3001/api/applications \
   -F yearOfStudy=2 \
   -F "motivationStatement=I am writing to apply for the Event Operations Coordinator role because I have organized student club workshops, welcome weeks, cultural festivals, charity drives, academic seminars, and orientation camps across campus. During my first year I coordinated venue booking, stage logistics, sound checks, volunteer shifts, check-in desks, safety briefings, sponsor booths, and post-event equipment return for more than twelve student events. These experiences taught me how to stay calm under tight schedules, resolve unexpected room changes, communicate clearly with speakers and faculty advisors, and keep every team member informed before, during, and after each activity. I also learned how important structured planning checklists and shared timelines are when multiple subcommittees prepare simultaneously for a major campus program. At Student Activities Board I hope to support the Logistics and Planning team by preparing run-of-show documents, tracking vendor delivery times, setting up registration tables, assisting emcees backstage, and ensuring every participant has a smooth and welcoming experience from arrival until closing. Furthermore, I enjoy collaborating across departments such as Media, Content, and Design so promotional booths match the stage schedule and every announcement reaches attendees on time. I am comfortable balancing coursework with weekly club meetings and weekend event operations, and I always follow through on assigned responsibilities. Outside logistics, I have trained ten new freshmen volunteers in equipment inventory tracking and emergency contact procedures, which reduced setup delays during our faculty orientation week. Joining SAB would give me the chance to grow my operational leadership while helping deliver memorable campus experiences for fellow students throughout the academic year. In addition, I have prepared backup contingency plans for rainy weather outdoor booths, managed microphone batteries and projector adapters between concurrent sessions, coordinated refreshment deliveries for guest speakers, and documented post-event lessons learned so future organizing teams can avoid repeated bottlenecks. Thank you very much for considering my application and reviewing my attached curriculum vitae and available interview slots for this upcoming recruitment campaign." \
   -F availabilitySlots=09:00-09:20 \
-  -F "cv=@{{file:oversize-cv.pdf:6MB}};type=application/pdf"
+  -F "cv=@{{file:cv-studenta.pdf:200KB}};type=application/pdf"
 ```
 
 ```http
@@ -200,7 +201,38 @@ Content-Type: application/json
     "code": "VALIDATION_ERROR",
     "message": "Application validation failed.",
     "fields": {
-      "motivationStatement": "Motivation statement must not exceed 300 words.",
+      "motivationStatement": "Motivation statement must not exceed 300 words."
+    }
+  }
+}
+```
+
+### Example — Reject CV over 5 MB (`413 Payload Too Large`)
+
+```sh
+curl -i http://localhost:3001/api/applications \
+  -H "Authorization: Bearer {{token:studentA}}" \
+  -F positionId=pos-events \
+  -F "fullName=Nguyễn Minh Anh" \
+  -F studentId=S20241001 \
+  -F email=studenta@clubflow.test \
+  -F phone=0912345678 \
+  -F "major=Business IT" \
+  -F yearOfStudy=2 \
+  -F "motivationStatement=Applying for Event Operations Coordinator." \
+  -F availabilitySlots=09:00-09:20 \
+  -F "cv=@{{file:oversize-cv.pdf:6MB}};type=application/pdf"
+```
+
+```http
+HTTP/1.1 413 Payload Too Large
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "CV file must not exceed 5 MB.",
+    "fields": {
       "cv": "CV file must not exceed 5 MB."
     }
   }
@@ -706,3 +738,4 @@ Content-Type: application/json
 
 - `2026-11-25`: Initial applications, CV upload/download, and CV screening contract defined for steps C5, C6, and C7.
 - `2026-11-26`: Corrected example `wordCount` (`22` → `19`) in `POST /api/applications` response and aligned seed `wordCount` values in `mock/data/applications.json` to match exact statement word counts.
+- `2026-12-03`: Verified sequential standalone execution against fresh `npm run seed` (`server/src/db/seed.js`), explicitly documented new application ID `A09` in `POST /api/applications` (matching `PATCH /api/applications/A09/decision`), and split the oversize CV check (`413 Payload Too Large` via Multer `LIMIT_FILE_SIZE` in `errorHandler.js`) from the >300-word statement check (`400 Bad Request`).
