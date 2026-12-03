@@ -577,4 +577,370 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
       assert.ok(downloadRes.body.equals(validPdf));
     });
   });
+
+  describe('4. Rule R3 — Duplicate Position Prevention & Multi-Position Applications', () => {
+    it('rejects duplicate submission by studentA for pos-content with 409 DUPLICATE_APPLICATION naming A01 without DB/file writes, and allows applying to pos-design without altering A01 or A02', async () => {
+      const filesBefore = await listUploadFiles();
+      const countBefore = await countApplicationsInDb();
+
+      const beforeA01Res = await api()
+        .get('/api/applications/A01')
+        .set('Authorization', `Bearer ${execToken}`);
+      const beforeA02Res = await api()
+        .get('/api/applications/A02')
+        .set('Authorization', `Bearer ${execToken}`);
+      assert.equal(beforeA01Res.status, 200);
+      assert.equal(beforeA02Res.status, 200);
+
+      // Duplicate submission for pos-content (already applied as A01) -> 409 DUPLICATE_APPLICATION
+      const dupRes = await buildApplicationRequest(studentAToken, {
+        positionId: 'pos-content',
+        motivationStatement: 'Applying again for Content Team Specialist.',
+        availabilitySlots: ['09:00-09:20']
+      });
+
+      assert.equal(dupRes.status, 409);
+      assertStandardError(dupRes.body, 'DUPLICATE_APPLICATION');
+      assertNonEmptyFieldError(dupRes.body.error.fields, 'positionId');
+      assert.ok(
+        dupRes.body.error.fields.positionId.includes('A01'),
+        'error.fields.positionId should reference existing application ID A01'
+      );
+      assert.equal(
+        await countApplicationsInDb(),
+        countBefore,
+        'Duplicate application must not insert a DB row'
+      );
+      assert.deepEqual(
+        await listUploadFiles(),
+        filesBefore,
+        'Duplicate application must not write any file to UPLOAD_DIR'
+      );
+
+      // Different position (pos-design) in the same campaign -> 201 Created
+      const otherPosRes = await buildApplicationRequest(studentAToken, {
+        positionId: 'pos-design',
+        motivationStatement: 'Applying for Design & Media Specialist in the same campaign.',
+        availabilitySlots: ['10:20-10:40']
+      });
+
+      assert.equal(otherPosRes.status, 201);
+      assert.equal(otherPosRes.body?.application?.id, 'A09');
+      assert.equal(otherPosRes.body?.application?.positionId, 'pos-design');
+      assert.equal('internalNote' in (otherPosRes.body?.application || {}), false);
+
+      // Verify A01 and A02 remain completely untouched
+      const afterA01Res = await api()
+        .get('/api/applications/A01')
+        .set('Authorization', `Bearer ${execToken}`);
+      const afterA02Res = await api()
+        .get('/api/applications/A02')
+        .set('Authorization', `Bearer ${execToken}`);
+      assert.equal(afterA01Res.status, 200);
+      assert.equal(afterA02Res.status, 200);
+      assert.deepEqual(afterA01Res.body.application, beforeA01Res.body.application);
+      assert.deepEqual(afterA02Res.body.application, beforeA02Res.body.application);
+
+      const mineRes = await api()
+        .get('/api/applications/mine')
+        .set('Authorization', `Bearer ${studentAToken}`);
+      assert.equal(mineRes.status, 200);
+      assert.deepEqual(
+        mineRes.body.applications.map((item) => item.id).sort(),
+        ['A01', 'A02', 'A09']
+      );
+    });
+  });
+
+  describe('5. Rule R4 — Independent Screening Decisions & Executive-Only Internal Notes', () => {
+    it('updates only A01 screeningStatus (shortlisted then rejected) and statistics without changing A02, while enforcing role/404/400 checks', async () => {
+      const shortlistRes = await api()
+        .patch('/api/applications/A01/decision')
+        .set('Authorization', `Bearer ${execToken}`)
+        .send({ decision: 'shortlisted' });
+
+      assert.equal(shortlistRes.status, 200);
+      assert.equal(shortlistRes.body?.application?.id, 'A01');
+      assert.equal(shortlistRes.body?.application?.screeningStatus, 'shortlisted');
+      assert.deepEqual(shortlistRes.body?.statistics, {
+        totalApplications: 8,
+        uniqueApplicants: 7,
+        pendingReview: 2,
+        shortlisted: 5,
+        rejected: 1
+      });
+
+      const a02AfterShortlist = await api()
+        .get('/api/applications/A02')
+        .set('Authorization', `Bearer ${execToken}`);
+      assert.equal(a02AfterShortlist.status, 200);
+      assert.equal(a02AfterShortlist.body?.application?.screeningStatus, 'submitted');
+
+      const rejectRes = await api()
+        .patch('/api/applications/A01/decision')
+        .set('Authorization', `Bearer ${execToken}`)
+        .send({ decision: 'rejected' });
+
+      assert.equal(rejectRes.status, 200);
+      assert.equal(rejectRes.body?.application?.id, 'A01');
+      assert.equal(rejectRes.body?.application?.screeningStatus, 'rejected');
+      assert.deepEqual(rejectRes.body?.statistics, {
+        totalApplications: 8,
+        uniqueApplicants: 7,
+        pendingReview: 2,
+        shortlisted: 4,
+        rejected: 2
+      });
+
+      const a02AfterReject = await api()
+        .get('/api/applications/A02')
+        .set('Authorization', `Bearer ${execToken}`);
+      assert.equal(a02AfterReject.status, 200);
+      assert.equal(a02AfterReject.body?.application?.screeningStatus, 'submitted');
+
+      const studentDecisionRes = await api()
+        .patch('/api/applications/A01/decision')
+        .set('Authorization', `Bearer ${studentAToken}`)
+        .send({ decision: 'shortlisted' });
+      assert.equal(studentDecisionRes.status, 403);
+      assertStandardError(studentDecisionRes.body, 'FORBIDDEN');
+
+      const missingDecisionRes = await api()
+        .patch('/api/applications/A99/decision')
+        .set('Authorization', `Bearer ${execToken}`)
+        .send({ decision: 'shortlisted' });
+      assert.equal(missingDecisionRes.status, 404);
+      assertStandardError(missingDecisionRes.body, 'NOT_FOUND');
+
+      const invalidDecisionRes = await api()
+        .patch('/api/applications/A01/decision')
+        .set('Authorization', `Bearer ${execToken}`)
+        .send({ decision: 'invalid_status' });
+      assert.equal(invalidDecisionRes.status, 400);
+      assertStandardError(invalidDecisionRes.body, 'VALIDATION_ERROR');
+      assertNonEmptyFieldError(invalidDecisionRes.body.error.fields, 'decision');
+    });
+
+    it('updates internalNote on A01 only, keeps A02 note empty, never leaks note to studentA, and enforces role/404/400 checks', async () => {
+      const updatedNote = 'Confidential executive note: verify portfolio links before interview.';
+
+      const noteRes = await api()
+        .patch('/api/applications/A01/note')
+        .set('Authorization', `Bearer ${execToken}`)
+        .send({ internalNote: updatedNote });
+
+      assert.equal(noteRes.status, 200);
+      assert.equal(noteRes.body?.application?.id, 'A01');
+      assert.equal(noteRes.body?.application?.internalNote, updatedNote);
+
+      const execA01Res = await api()
+        .get('/api/applications/A01')
+        .set('Authorization', `Bearer ${execToken}`);
+      assert.equal(execA01Res.status, 200);
+      assert.equal(execA01Res.body?.application?.internalNote, updatedNote);
+
+      const execA02Res = await api()
+        .get('/api/applications/A02')
+        .set('Authorization', `Bearer ${execToken}`);
+      assert.equal(execA02Res.status, 200);
+      assert.equal(execA02Res.body?.application?.internalNote, '');
+
+      const studentMineRes = await api()
+        .get('/api/applications/mine')
+        .set('Authorization', `Bearer ${studentAToken}`);
+      assert.equal(studentMineRes.status, 200);
+      assert.equal(
+        JSON.stringify(studentMineRes.body).includes(updatedNote),
+        false,
+        'Updated internalNote must never appear in GET /api/applications/mine'
+      );
+      for (const app of studentMineRes.body.applications) {
+        assert.equal('internalNote' in app, false);
+      }
+
+      const studentDetailRes = await api()
+        .get('/api/applications/A01')
+        .set('Authorization', `Bearer ${studentAToken}`);
+      assert.equal(studentDetailRes.status, 200);
+      assert.equal('internalNote' in (studentDetailRes.body?.application || {}), false);
+      assert.equal(
+        JSON.stringify(studentDetailRes.body).includes(updatedNote),
+        false,
+        'Updated internalNote must never appear in GET /api/applications/A01 for studentA'
+      );
+
+      const studentNoteRes = await api()
+        .patch('/api/applications/A01/note')
+        .set('Authorization', `Bearer ${studentAToken}`)
+        .send({ internalNote: 'Unauthorized edit' });
+      assert.equal(studentNoteRes.status, 403);
+      assertStandardError(studentNoteRes.body, 'FORBIDDEN');
+
+      const missingNoteRes = await api()
+        .patch('/api/applications/A99/note')
+        .set('Authorization', `Bearer ${execToken}`)
+        .send({ internalNote: 'Missing app note' });
+      assert.equal(missingNoteRes.status, 404);
+      assertStandardError(missingNoteRes.body, 'NOT_FOUND');
+
+      const missingFieldNoteRes = await api()
+        .patch('/api/applications/A01/note')
+        .set('Authorization', `Bearer ${execToken}`)
+        .send({});
+      assert.equal(missingFieldNoteRes.status, 400);
+      assertStandardError(missingFieldNoteRes.body, 'VALIDATION_ERROR');
+      assertNonEmptyFieldError(missingFieldNoteRes.body.error.fields, 'internalNote');
+
+      const tooLongNoteRes = await api()
+        .patch('/api/applications/A01/note')
+        .set('Authorization', `Bearer ${execToken}`)
+        .send({ internalNote: 'x'.repeat(1001) });
+      assert.equal(tooLongNoteRes.status, 400);
+      assertStandardError(tooLongNoteRes.body, 'VALIDATION_ERROR');
+      assertNonEmptyFieldError(tooLongNoteRes.body.error.fields, 'internalNote');
+    });
+  });
+
+  describe('6. Security S1 — Parameterized Filtering, Sorting & Search Injection Protection', () => {
+    it('safely handles SQL and NoSQL-style injection payloads on GET /api/applications and /export without 500 or filter bypass, leaving data and login intact', async () => {
+      const stringPayloads = ["' OR '1'='1", "'; DROP TABLE users; --", '{"$ne": null}'];
+      const filterParams = ['search', 'positionId', 'status'];
+      const sortParams = ['sortBy', 'sortOrder'];
+
+      // 1. Filter parameters (search, positionId, status): must never 500 and must never leak rows
+      for (const param of filterParams) {
+        const queries = [
+          ...stringPayloads.map((val) => `${param}=${encodeURIComponent(val)}`),
+          `${param}[$ne]=null`
+        ];
+
+        for (const qs of queries) {
+          const listRes = await api()
+            .get(`/api/applications?${qs}`)
+            .set('Authorization', `Bearer ${execToken}`);
+
+          assert.notEqual(listRes.status, 500, `GET /api/applications?${qs} must never return 500`);
+          assert.ok(
+            listRes.status === 200 || listRes.status === 400,
+            `Expected 200 or 400 for /api/applications?${qs}, got ${listRes.status}`
+          );
+          if (listRes.status === 400) {
+            assertStandardError(listRes.body, 'VALIDATION_ERROR');
+          } else {
+            assert.ok(Array.isArray(listRes.body?.applications));
+            assert.equal(
+              listRes.body.applications.length,
+              0,
+              `Injection payload on ${qs} must not bypass filter to leak applications`
+            );
+          }
+
+          const exportRes = await api()
+            .get(`/api/applications/export?${qs}`)
+            .set('Authorization', `Bearer ${execToken}`);
+
+          assert.notEqual(exportRes.status, 500, `GET /api/applications/export?${qs} must never return 500`);
+          assert.ok(
+            exportRes.status === 200 || exportRes.status === 400,
+            `Expected 200 or 400 for /api/applications/export?${qs}, got ${exportRes.status}`
+          );
+          if (exportRes.status === 400) {
+            assertStandardError(exportRes.body, 'VALIDATION_ERROR');
+          } else {
+            assert.match(String(exportRes.headers['content-type'] || ''), /^text\/csv;\s*charset=utf-8$/i);
+            const csvLines = String(exportRes.text || '')
+              .trim()
+              .split(/\r?\n/)
+              .filter((line) => line.length > 0);
+            assert.equal(
+              csvLines.length,
+              1,
+              `Injection payload on /export?${qs} must return header only without leaking rows`
+            );
+          }
+        }
+      }
+
+      // 2. Sort parameters (sortBy, sortOrder): must never 500 (reject 400 or fall back to safe allowlist)
+      for (const param of sortParams) {
+        const queries = [
+          ...stringPayloads.map((val) => `${param}=${encodeURIComponent(val)}`),
+          `${param}[$ne]=null`
+        ];
+
+        for (const qs of queries) {
+          const listRes = await api()
+            .get(`/api/applications?${qs}`)
+            .set('Authorization', `Bearer ${execToken}`);
+
+          assert.notEqual(listRes.status, 500, `GET /api/applications?${qs} must never return 500`);
+          assert.ok(
+            listRes.status === 200 || listRes.status === 400,
+            `Expected 200 or 400 for /api/applications?${qs}, got ${listRes.status}`
+          );
+          if (listRes.status === 400) {
+            assertStandardError(listRes.body, 'VALIDATION_ERROR');
+          } else {
+            assert.ok(Array.isArray(listRes.body?.applications));
+            assert.equal(listRes.body.applications.length, 8);
+          }
+
+          const exportRes = await api()
+            .get(`/api/applications/export?${qs}`)
+            .set('Authorization', `Bearer ${execToken}`);
+
+          assert.notEqual(exportRes.status, 500, `GET /api/applications/export?${qs} must never return 500`);
+          assert.ok(
+            exportRes.status === 200 || exportRes.status === 400,
+            `Expected 200 or 400 for /api/applications/export?${qs}, got ${exportRes.status}`
+          );
+          if (exportRes.status === 400) {
+            assertStandardError(exportRes.body, 'VALIDATION_ERROR');
+          } else {
+            assert.match(String(exportRes.headers['content-type'] || ''), /^text\/csv;\s*charset=utf-8$/i);
+          }
+        }
+      }
+
+      // 3. Control requests immediately after: valid filter/sort query and login still succeed (tables intact)
+      const validAscRes = await api()
+        .get('/api/applications?status=shortlisted&sortBy=applicantName&sortOrder=asc')
+        .set('Authorization', `Bearer ${execToken}`);
+
+      assert.equal(validAscRes.status, 200);
+      assert.equal(validAscRes.body?.applications?.length, 4);
+      const ascIds = validAscRes.body.applications.map((item) => item.id);
+      assert.deepEqual([...ascIds].sort(), ['A03', 'A04', 'A05', 'A06']);
+      for (const item of validAscRes.body.applications) {
+        assert.equal(item.screeningStatus, 'shortlisted');
+      }
+
+      const validDescRes = await api()
+        .get('/api/applications?status=shortlisted&sortBy=applicantName&sortOrder=desc')
+        .set('Authorization', `Bearer ${execToken}`);
+      assert.equal(validDescRes.status, 200);
+      assert.deepEqual(
+        validDescRes.body.applications.map((item) => item.id),
+        [...ascIds].reverse()
+      );
+
+      const validExportRes = await api()
+        .get('/api/applications/export?status=shortlisted&sortBy=applicantName&sortOrder=asc')
+        .set('Authorization', `Bearer ${execToken}`);
+      assert.equal(validExportRes.status, 200);
+      assert.match(String(validExportRes.headers['content-type'] || ''), /^text\/csv;\s*charset=utf-8$/i);
+      const exportLines = String(validExportRes.text || '')
+        .trim()
+        .split(/\r?\n/)
+        .filter((line) => line.length > 0);
+      assert.equal(exportLines.length, 5, 'Filtered CSV export should have 1 header + 4 shortlisted rows');
+      assert.equal(validExportRes.text.includes('A01'), false);
+
+      const loginCheckRes = await api()
+        .post('/api/auth/login')
+        .send({ email: 'exec@clubflow.test', password: 'exec-demo' });
+      assert.equal(loginCheckRes.status, 200);
+      assert.equal(typeof loginCheckRes.body?.token, 'string');
+    });
+  });
 });
