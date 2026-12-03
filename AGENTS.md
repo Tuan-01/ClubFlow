@@ -1,15 +1,15 @@
-# ClubFlow AI Assistant Rules & Project Constraints (PA#3)
+# ClubFlow AI Assistant Rules & Project Constraints (PA#4)
 
-This document establishes the strict rules, architectural constraints, API contract workflow, design tokens, and QA verification procedures for AI coding assistants and team members working on **ClubFlow** for **PA#3 — Front end in React**.
+This document establishes the strict rules, architectural constraints, API contract workflow, server security/testing rules, design tokens, and QA verification procedures for AI coding assistants and team members working on **ClubFlow** for **PA#4 — Express Back-End & PostgreSQL Persistence** (integrated with the PA#3 React front end in `client/`).
 
 ---
 
 ## 1. Project Overview & Scope
 - **Project**: ClubFlow — Centralized Student Club Recruitment Management System.
-- **Milestone**: PA#3 — Full Main Flow in React (`C1`–`C11`) across all roles (**Visitor**, **Executive**, **Applicant**, **Interviewer**).
+- **Milestone**: PA#4 — Production Express + PostgreSQL back end in `server/` supporting the full main flow (`C1`–`C11`), business rules (`R1`–`R8`), security requirements (`S1`–`S5`), and full integration with the React front end (`client/dist/`).
 - **Semester Scope**:
   - One club, one active recruitment campaign at a time, and one interview date per campaign.
-  - Pre-provisioned demo accounts for all 3 roles (`exec`, `studentA` with applications `A01` and `A02`, `int-content`, `int-comms` — as documented in `FRONTEND.md`).
+  - Pre-provisioned demo accounts for all 3 roles (`exec`, `studentA` with applications `A01` and `A02`, `studentB` with `A03`, `int-content`, `int-comms` — as documented in `docs/api/README.md` and `server/src/db/seed.js`).
   - **Out of Scope (*Not Building*)**: University account verification / SSO, self-service registration/password recovery, multiple clubs or concurrent campaigns, dynamic room creation, AI CV screening, audit trails, chat/payments.
 - **Main Flow (`C1`–`C11`)**:
   - **C1 (Visitor)**: View published campaign details, dates, instructions, departments, and positions with quotas/requirements; `Apply` prompts sign-in.
@@ -27,7 +27,13 @@ This document establishes the strict rules, architectural constraints, API contr
 ---
 
 ## 2. Technical Stack & Architecture
-- **Frontend**: React + Vite in `client/` (built output in `client/dist/`).
+- **Backend (`server/`)**:
+  - **Runtime & Database**: Node.js 22 (ESM) + PostgreSQL (`postgres:17` target in grading environment).
+  - **Server Stack**: `express`, `pg`, `bcryptjs`, `jsonwebtoken`, `multer`, `zod`, `dotenv`.
+  - **Test Stack**: Built-in `node --test` (`node:test`, `node:assert/strict`) + `supertest`.
+  - **Install Script Restriction**: Grading runs **`npm ci --ignore-scripts`** in an offline `node:22-slim` container. **Forbidden** to add any package that relies on native compilation or install scripts (e.g., `bcrypt`, `sharp`, `better-sqlite3`, or ORMs that download engines).
+  - **Configuration & Persistence**: Environment variables loaded from `server/.env` (created locally from `server/.env.example`, never committed). Database schema is defined in `server/src/db/schema.sql` and seeded idempotently via `server/src/db/seed.js`.
+- **Frontend (`client/`)**: React + Vite in `client/` (built output in `client/dist/`).
 - **Routing**: React Router using `BrowserRouter`.
   - Every route listed in `FRONTEND.md` must render cleanly when opened directly or reloaded.
   - Unknown paths must render a dedicated Not Found screen.
@@ -39,18 +45,17 @@ This document establishes the strict rules, architectural constraints, API contr
   - Every authenticated API request must include `Authorization: Bearer <token>`.
   - Mutations update React state directly from the API response without reloading the page.
 - **Styling**: Plain CSS bundled into the Vite build (no unapproved external CSS frameworks or CDNs; zero `!important`).
-- **Mock Server**: Zero-dependency Node.js server in `mock/server.mjs` using only Node built-in modules (`node:http`, `node:fs`, etc.), seeded from `mock/data/`, listening on `PORT` (default `3001`), keeping changes in memory, logging `METHOD /path STATUS` per request, accepting deterministic tokens (`token-<userId>`) across restarts, and implementing all 4 `MOCK_MODE` modes (`normal`, `slow`, `error`, `empty`).
-- **Vite Proxy**: `client/vite.config.js` MUST forward `/api` to `http://localhost:3001` in **both** `server.proxy` and `preview.proxy` so `npm run dev` and `npx vite preview` reach the mock (and Express in PA#4) seamlessly.
+- **Legacy PA#3 Mock (`mock/`)**: Zero-dependency Node.js mock kept for historical reference; PA#4 runs against the Express + PostgreSQL backend in `server/`.
+- **Vite Proxy**: `client/vite.config.js` MUST forward `/api` to `http://localhost:3001` in **both** `server.proxy` and `preview.proxy` so `npm run dev` and `npx vite preview` reach the Express server seamlessly.
 - **Dependencies**: Do not add any new npm package without explicit user approval.
 
 ---
 
 ## 3. API Contract & Data Rules (`docs/api/`)
-- **Contract-First**: `docs/api/README.md` and per-resource files in `docs/api/` are the single source of truth and are committed before any frontend code that calls them.
+- **Contract-First**: `docs/api/README.md` and per-resource files in `docs/api/` are the single source of truth. Any contract updates (plus an entry in the affected file's `## Changes` section with date, what changed, and why) must be committed **before** implementing code.
 - **Strict Adherence**:
-  - Call **only** endpoints, query parameters, request bodies, and response fields documented in `docs/api/`.
-  - If an endpoint or field appears missing or mismatched, **stop and report it** — do not invent endpoints or modify `docs/api/` or `mock/` on your own.
-  - If an authorized change to `docs/api/` or `mock/` is made later, document it in the `## Changes` section of the affected contract file (date, what changed, why).
+  - Call and implement **only** endpoints, query parameters, request bodies, and response fields documented in `docs/api/`.
+  - If an endpoint or field appears missing or mismatched, **stop and report it** — do not silently diverge from `docs/api/`.
 - **Relative Paths Only**: All `fetch`/HTTP calls in `client/` MUST use relative `/api/...` paths (never `http://localhost:3001/...`).
 - **Zero Hardcoded Data**: Campaigns, positions, applications, interviewers, slots, rooms, schedules, assessments, notifications, and summary counts MUST come from or be computed from API responses.
 - **Required Screen States**: Every screen that loads data MUST handle:
@@ -99,8 +104,21 @@ Applies to all main-flow forms (sign-in, campaign builder C3, interview setup C4
 ---
 
 ## 7. Project "Never List" (Strict Prohibitions)
+
+### Server & Security Never List (PA#4)
 AI assistants and team members MUST NEVER:
-1. **NEVER edit `docs/api/` or `mock/` without explicit permission.**
+1. **NEVER commit `server/.env`** or any real secret, `JWT_SECRET`, password, or database connection string to Git (`S2`). Fail fast at startup if `JWT_SECRET` or `DATABASE_URL` is missing.
+2. **NEVER use open `cors()`** (never set `Access-Control-Allow-Origin: *` or echo unapproved/arbitrary `Origin` headers) (`S3`).
+3. **NEVER concatenate or interpolate user input into SQL** strings (`S1`) — always use parameterized `$1, $2, ...` queries with `pg`, and validate dynamic `sortBy`/`sortOrder`/filter identifiers against an explicit allowlist.
+4. **NEVER edit or weaken existing tests in `server/test/`** to make implementation pass. Follow TDD strictly: commit failing tests first, verify `npm test` fails for the expected reason, implement in `server/src/`, and confirm `git diff -- server/test` is clean.
+5. **NEVER add packages requiring install scripts or native compilation** (grading runs `npm ci --ignore-scripts` offline).
+6. **NEVER leak `internalNote`** to Applicants or Interviewers, skip role/ownership checks (`S4`), or trust client-supplied `role` / `applicantId`.
+7. **NEVER save unvalidated uploads to disk** (`S5`) — check `%PDF-` magic bytes and the `5 MB` limit in memory (`multer.memoryStorage()`) before writing with a generated UUID filename inside `UPLOAD_DIR`.
+8. **NEVER rewrite Git history** (`rebase -i`, `commit --amend` on pushed/previous commits, or `merge --squash`) or commit `server/uploads/` or `server/node_modules/`.
+
+### Frontend Never List (PA#3 / Shared)
+AI assistants and team members MUST NEVER:
+1. **NEVER edit `docs/api/` without documenting changes in `## Changes` and committing contract updates before implementation.**
 2. **NEVER use absolute `http://localhost:3001` URLs in `client/`** (always use relative `/api/...` paths).
 3. **NEVER hardcode API data or summary counts in components** (all lists, details, and counts must come from or be computed from API data).
 4. **NEVER skip loading, error (with in-page Retry), or empty states** on any data screen.
@@ -123,18 +141,17 @@ AI assistants and team members MUST NEVER:
 ## 8. Quality Assurance & Verification Checklist
 Before declaring any task complete, verify all of the following:
 
-### 1. Build, Preview & Contract Verification
-- Run `npm run build` in `client/` so `client/dist/` is up to date.
-- Start `node mock/server.mjs` and `npx vite preview` (in `client/`), and confirm `/api` proxies to `http://localhost:3001`.
-- Verify every example in `docs/api/` against a freshly started `node mock/server.mjs` (`node contract-check.mjs` or `curl -i`).
-- Run `git diff -- docs/api mock` after every AI edit to confirm no unapproved changes to contract or mock files.
+### 1. Server Tests, Seed & Offline Install Check (PA#4)
+- In `server/`: confirm `npm ci --ignore-scripts` works cleanly without build/install scripts.
+- Run `npm run seed` twice consecutively on PostgreSQL and confirm both succeed idempotently.
+- Run `npm test` (`node --test "test/**/*.test.js"`) and confirm 100% pass after verifying failing tests were committed first.
+- Run `git diff -- server/test` after every implementation edit to confirm existing tests were not modified or weakened.
+- Verify `git log --all --full-history -- "*env*"` contains no committed `.env` or real secrets.
 
-### 2. All 4 `MOCK_MODE` Modes
-Restart `node mock/server.mjs` in each mode and test all data screens:
-- `MOCK_MODE=normal`: ~150 ms responses, full C1–C11 flow works end-to-end (`A01` and `A02` stay independent).
-- `MOCK_MODE=slow`: ~2 s delay shows explicit loading states without duplicate requests in the mock log.
-- `MOCK_MODE=error`: 500 error responses display clear error UI + working in-page **Retry** button (recovers without page reload once mock returns to `normal`).
-- `MOCK_MODE=empty`: empty `[]` lists display empty-state messages and `0` counts.
+### 2. Contract, Build & End-to-End Integration
+- Start the Express server (`npm run seed && npm start` in `server/`) and verify `node contract-check.mjs --base http://localhost:3001` passes against freshly seeded state for each file in `docs/api/`.
+- Run `npm run build` in `client/` so `client/dist/` is up to date.
+- Start Express (`server/`) and `npx vite preview` (`client/`), confirm `/api` proxies to `http://localhost:3001`, and verify `C1`–`C11` end-to-end (including persistence across server restarts without re-seeding, 401 session expiry redirect, and authorized PDF CV viewing).
 
 ### 3. Routing, Auth & Console Layout Checks (`360px`, `768px`, `1280px`)
 - Open every route in `FRONTEND.md` directly and reload; verify signed-out redirect-and-return, role protection, sign-out cleanup, and 404 screen.
