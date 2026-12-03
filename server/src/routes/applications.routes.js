@@ -1,20 +1,43 @@
 import { Router } from 'express';
+import { z } from 'zod';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { parseWithSchema } from '../middleware/validate.js';
 import { cvUploadMiddleware } from '../utils/upload.js';
+import { isScheduleConfirmed } from '../services/campaigns.service.js';
 import {
   exportApplicationsCsv,
   getApplicationById,
   getApplicationCv,
   listApplicationsForExecutive,
   listMyApplications,
-  submitApplication
+  submitApplication,
+  updateApplicationDecision,
+  updateApplicationNote
 } from '../services/applications.service.js';
 
 const router = Router();
 
-const notImplemented = (endpoint) => (_req, _res, next) =>
-  next(new AppError(501, 'NOT_IMPLEMENTED', `${endpoint} is not implemented yet.`));
+const updateNoteSchema = z.object({
+  internalNote: z
+    .string({
+      required_error: 'Internal note is required.',
+      invalid_type_error: 'Internal note must be a string.'
+    })
+    .max(1000, 'Internal note must not exceed 1000 characters.')
+});
+
+const updateDecisionSchema = z.object({
+  decision: z.enum(['shortlisted', 'rejected'], {
+    errorMap: () => ({ message: 'Decision must be "shortlisted" or "rejected".' })
+  })
+});
+
+async function requireScheduleNotConfirmed(message) {
+  if (await isScheduleConfirmed()) {
+    throw new AppError(409, 'SCHEDULE_CONFIRMED', message);
+  }
+}
 
 // Static routes must precede parameterized /:id routes.
 router.get('/mine', requireAuth, requireRole('applicant'), async (req, res, next) => {
@@ -92,18 +115,34 @@ router.get(
   }
 );
 
-router.patch(
-  '/:id/note',
-  requireAuth,
-  requireRole('executive'),
-  notImplemented('PATCH /api/applications/:id/note')
-);
+router.patch('/:id/note', requireAuth, requireRole('executive'), async (req, res, next) => {
+  try {
+    await requireScheduleNotConfirmed('Applications are read-only after schedule confirmation.');
+    const payload = parseWithSchema(
+      updateNoteSchema,
+      req.body ?? {},
+      'Invalid internal note payload.'
+    );
+    const result = await updateApplicationNote(req.params.id, payload.internalNote);
+    return res.status(200).json(result);
+  } catch (err) {
+    return next(err);
+  }
+});
 
-router.patch(
-  '/:id/decision',
-  requireAuth,
-  requireRole('executive'),
-  notImplemented('PATCH /api/applications/:id/decision')
-);
+router.patch('/:id/decision', requireAuth, requireRole('executive'), async (req, res, next) => {
+  try {
+    await requireScheduleNotConfirmed('Screening decisions are locked after schedule confirmation.');
+    const payload = parseWithSchema(
+      updateDecisionSchema,
+      req.body ?? {},
+      'Invalid screening decision payload.'
+    );
+    const result = await updateApplicationDecision(req.params.id, payload.decision);
+    return res.status(200).json(result);
+  } catch (err) {
+    return next(err);
+  }
+});
 
 export default router;

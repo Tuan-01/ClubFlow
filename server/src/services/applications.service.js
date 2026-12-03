@@ -4,7 +4,7 @@ import { env } from '../config/env.js';
 import { pool, withTransaction } from '../db/pool.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { resolveStoredPdfPath, saveValidatedPdf, validateUploadedPdf } from '../utils/upload.js';
-import { DEFAULT_CAMPAIGN_ID, isValidDateStr } from './campaigns.service.js';
+import { DEFAULT_CAMPAIGN_ID, isScheduleConfirmed, isValidDateStr } from './campaigns.service.js';
 
 /**
  * Applications, CV screening & ownership service (Owner: Thọ - 23127487).
@@ -151,6 +151,29 @@ function csvEscape(value) {
   return str;
 }
 
+const APPLICATION_QUERY_KEYS = [
+  'search',
+  'positionId',
+  'status',
+  'sortBy',
+  'sortOrder',
+  'page',
+  'pageSize'
+];
+
+function assertValidQueryParamTypes(query = {}) {
+  const fields = {};
+  for (const key of APPLICATION_QUERY_KEYS) {
+    const value = query[key];
+    if (value !== undefined && typeof value !== 'string') {
+      fields[key] = `Query parameter "${key}" must be a string.`;
+    }
+  }
+  if (Object.keys(fields).length > 0) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Invalid query parameters.', fields);
+  }
+}
+
 function normalizeStringParam(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
@@ -164,6 +187,8 @@ function parsePositiveInt(value, fallback) {
 }
 
 function buildFilterQueryParts(query = {}, campaignId) {
+  assertValidQueryParamTypes(query);
+
   const conditions = ['a.campaign_id = $1'];
   const params = [campaignId];
 
@@ -283,6 +308,8 @@ export async function listMyApplications(user) {
 }
 
 export async function listApplicationsForExecutive(query = {}) {
+  assertValidQueryParamTypes(query);
+
   const page = parsePositiveInt(query.page, 1);
   const pageSize = Math.min(50, Math.max(1, parsePositiveInt(query.pageSize, 10)));
 
@@ -347,6 +374,8 @@ export async function listApplicationsForExecutive(query = {}) {
 }
 
 export async function exportApplicationsCsv(query = {}) {
+  assertValidQueryParamTypes(query);
+
   const campaign = await findActiveCampaignRow(pool);
   const lines = [CSV_HEADERS.map(csvEscape).join(',')];
 
@@ -397,8 +426,8 @@ export async function exportApplicationsCsv(query = {}) {
   return lines.join('\n');
 }
 
-async function loadAuthorizedApplicationRow(applicationId, user) {
-  const { rows } = await pool.query(
+async function loadApplicationDetailRow(client, applicationId) {
+  const { rows } = await client.query(
     `SELECT
        a.id,
        a.campaign_id,
@@ -443,8 +472,11 @@ async function loadAuthorizedApplicationRow(applicationId, user) {
      WHERE a.id = $1`,
     [applicationId]
   );
+  return rows[0] || null;
+}
 
-  const row = rows[0];
+async function loadAuthorizedApplicationRow(applicationId, user) {
+  const row = await loadApplicationDetailRow(pool, applicationId);
   if (!row) {
     throw new AppError(404, 'NOT_FOUND', `Application ${applicationId} was not found.`);
   }
@@ -710,4 +742,73 @@ export async function submitApplication(user, rawBody = {}, file) {
   return {
     application: serializeApplicationDetail(createdRow, { includeInternalNote: false })
   };
+}
+
+export async function updateApplicationNote(applicationId, internalNote) {
+  return withTransaction(async (client) => {
+    const existingResult = await client.query(
+      'SELECT id, campaign_id FROM applications WHERE id = $1',
+      [applicationId]
+    );
+    const existing = existingResult.rows[0];
+
+    if (await isScheduleConfirmed(client, existing?.campaign_id || DEFAULT_CAMPAIGN_ID)) {
+      throw new AppError(
+        409,
+        'SCHEDULE_CONFIRMED',
+        'Applications are read-only after schedule confirmation.'
+      );
+    }
+
+    if (!existing) {
+      throw new AppError(404, 'NOT_FOUND', `Application ${applicationId} was not found.`);
+    }
+
+    await client.query(
+      'UPDATE applications SET internal_note = $1 WHERE id = $2',
+      [internalNote, applicationId]
+    );
+
+    const updatedRow = await loadApplicationDetailRow(client, applicationId);
+    return {
+      application: serializeApplicationDetail(updatedRow, { includeInternalNote: true })
+    };
+  });
+}
+
+export async function updateApplicationDecision(applicationId, decision) {
+  return withTransaction(async (client) => {
+    const existingResult = await client.query(
+      'SELECT id, campaign_id FROM applications WHERE id = $1',
+      [applicationId]
+    );
+    const existing = existingResult.rows[0];
+
+    if (await isScheduleConfirmed(client, existing?.campaign_id || DEFAULT_CAMPAIGN_ID)) {
+      throw new AppError(
+        409,
+        'SCHEDULE_CONFIRMED',
+        'Screening decisions are locked after schedule confirmation.'
+      );
+    }
+
+    if (!existing) {
+      throw new AppError(404, 'NOT_FOUND', `Application ${applicationId} was not found.`);
+    }
+
+    await client.query(
+      'UPDATE applications SET screening_status = $1 WHERE id = $2',
+      [decision, applicationId]
+    );
+
+    const [updatedRow, statistics] = await Promise.all([
+      loadApplicationDetailRow(client, applicationId),
+      computeApplicationStatistics(client, existing.campaign_id)
+    ]);
+
+    return {
+      application: serializeApplicationDetail(updatedRow, { includeInternalNote: true }),
+      statistics
+    };
+  });
 }
