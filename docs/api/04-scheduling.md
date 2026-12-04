@@ -9,6 +9,131 @@ All summary counts are strictly derived from `assignments`:
 
 ---
 
+## Fresh-seed preparation (required before the scheduling examples)
+
+`npm run seed` creates a published campaign with A03–A06 already shortlisted, A08 already rejected, and A01, A02, and A07 awaiting review. Run these executive requests in order so this file can be checked independently against a fresh seed. The final state is six shortlisted applications (A01–A06), with A07 rejected, and a closed campaign.
+
+### Example — Shortlist A01 (`200 OK`)
+
+```http
+PATCH /api/applications/A01/decision
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+
+{
+  "decision": "shortlisted"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "application": {
+    "id": "A01",
+    "screeningStatus": "shortlisted",
+    "positionId": "pos-content"
+  },
+  "statistics": {
+    "totalApplications": 8,
+    "uniqueApplicants": 7,
+    "pendingReview": 2,
+    "shortlisted": 5,
+    "rejected": 1
+  }
+}
+```
+
+### Example — Shortlist A02 (`200 OK`)
+
+```http
+PATCH /api/applications/A02/decision
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+
+{
+  "decision": "shortlisted"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "application": {
+    "id": "A02",
+    "screeningStatus": "shortlisted",
+    "positionId": "pos-comms"
+  },
+  "statistics": {
+    "totalApplications": 8,
+    "uniqueApplicants": 7,
+    "pendingReview": 1,
+    "shortlisted": 6,
+    "rejected": 1
+  }
+}
+```
+
+### Example — Reject A07 (`200 OK`)
+
+```http
+PATCH /api/applications/A07/decision
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+
+{
+  "decision": "rejected"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "application": {
+    "id": "A07",
+    "screeningStatus": "rejected",
+    "positionId": "pos-comms"
+  },
+  "statistics": {
+    "totalApplications": 8,
+    "uniqueApplicants": 7,
+    "pendingReview": 0,
+    "shortlisted": 6,
+    "rejected": 2
+  }
+}
+```
+
+### Example — Close the campaign (`200 OK`)
+
+```http
+POST /api/campaign/close
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+
+{}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "campaign": {
+    "id": "camp-2026-fall",
+    "status": "closed",
+    "applicationsOpen": false
+  }
+}
+```
+
+---
+
 ## `GET /api/schedule`
 
 - **Allowed roles**: `executive`
@@ -492,5 +617,6 @@ Content-Type: application/json
 
 ## Changes
 
+- `2026-12-04`: Added fresh-seed preparation requests to shortlist A01/A02, reject A07, and close the campaign before the scheduling examples; documented the seed-derived final review counts.
 - `2026-11-25`: Initial interview scheduling, conflict detection, and confirmation contract defined for steps C8 and C9.
 - `2026-11-26`: Clarified that `GET /api/schedule` returns schedule data without duplicating `interviewers`/`rooms` lookup lists (fetched via `GET /api/interview-setup`), and documented `409 SCHEDULE_NOT_GENERATED` on `PUT /api/schedule`.
