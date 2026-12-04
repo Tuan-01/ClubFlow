@@ -4,6 +4,286 @@ Manages Interviewer assigned schedules and single-submission assessments (`C10`)
 
 ---
 
+## Fresh-seed preparation for C9 and C10 (run before the interview examples)
+
+The contract checker seeds a new database before checking this file. The seed starts with a published campaign, A03–A06 already shortlisted, A08 rejected, and A01, A02, and A07 awaiting review. Run the following requests in order to create the confirmed schedule required by the interviewer examples: close the campaign, finish screening, generate the draft, resolve the generated conflict and unassigned row, then confirm.
+
+### 1. Close the campaign (`200 OK`)
+
+```http
+POST /api/campaign/close
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+
+{}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "campaign": {
+    "id": "camp-2026-fall",
+    "status": "closed",
+    "applicationsOpen": false
+  }
+}
+```
+
+### 2. Complete screening (`200 OK`)
+
+Shortlist A01 and A02, then reject A07. A03–A06 are already shortlisted in the fresh seed.
+
+```http
+PATCH /api/applications/A01/decision
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+
+{
+  "decision": "shortlisted"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "application": {
+    "id": "A01",
+    "screeningStatus": "shortlisted"
+  },
+  "statistics": {
+    "totalApplications": 8,
+    "uniqueApplicants": 7,
+    "pendingReview": 2,
+    "shortlisted": 5,
+    "rejected": 1
+  }
+}
+```
+
+```http
+PATCH /api/applications/A02/decision
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+
+{
+  "decision": "shortlisted"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "application": {
+    "id": "A02",
+    "screeningStatus": "shortlisted"
+  },
+  "statistics": {
+    "totalApplications": 8,
+    "uniqueApplicants": 7,
+    "pendingReview": 1,
+    "shortlisted": 6,
+    "rejected": 1
+  }
+}
+```
+
+```http
+PATCH /api/applications/A07/decision
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+
+{
+  "decision": "rejected"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "application": {
+    "id": "A07",
+    "screeningStatus": "rejected"
+  },
+  "statistics": {
+    "totalApplications": 8,
+    "uniqueApplicants": 7,
+    "pendingReview": 0,
+    "shortlisted": 6,
+    "rejected": 2
+  }
+}
+```
+
+### 3. Generate the draft schedule (`200 OK`)
+
+```http
+POST /api/schedule/generate
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+
+{
+  "date": "2026-12-07",
+  "windowStart": "09:00",
+  "windowEnd": "12:00",
+  "slotDurationMinutes": 20
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "schedule": {
+    "campaignId": "camp-2026-fall",
+    "status": "draft",
+    "parameters": {
+      "date": "2026-12-07",
+      "windowStart": "09:00",
+      "windowEnd": "12:00",
+      "slotDurationMinutes": 20
+    },
+    "summary": {
+      "totalShortlisted": 6,
+      "scheduledCount": 5,
+      "proposedCount": 3,
+      "unassignedCount": 1,
+      "conflictCount": 2
+    },
+    "conflicts": [
+      {
+        "type": "applicant",
+        "entityName": "Nguyễn Minh Anh",
+        "timeSlot": "09:00-09:20",
+        "assignmentIds": ["sch-A01", "sch-A02"]
+      }
+    ],
+    "assignments": [
+      {
+        "id": "sch-A01",
+        "applicationId": "A01",
+        "status": "conflict"
+      },
+      {
+        "id": "sch-A02",
+        "applicationId": "A02",
+        "status": "conflict"
+      },
+      …
+    ]
+  }
+}
+```
+
+### 4. Resolve the generated conflict and unassigned application (`200 OK`)
+
+Move A02 to a non-overlapping slot, then assign the unassigned A04 row. The assignment IDs and values below match the scheduling examples in `04-scheduling.md`.
+
+```http
+PATCH /api/schedule/assignments/sch-A02
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+
+{
+  "startTime": "09:40",
+  "endTime": "10:00",
+  "interviewerId": "u-int-comms",
+  "roomId": "room-c"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "schedule": {
+    "status": "draft",
+    "summary": {
+      "totalShortlisted": 6,
+      "scheduledCount": 5,
+      "proposedCount": 5,
+      "unassignedCount": 1,
+      "conflictCount": 0
+    },
+    "conflicts": []
+  }
+}
+```
+
+```http
+PATCH /api/schedule/assignments/sch-A04
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+
+{
+  "startTime": "10:20",
+  "endTime": "10:40",
+  "interviewerId": "u-int-content",
+  "roomId": "room-c"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "schedule": {
+    "status": "draft",
+    "summary": {
+      "totalShortlisted": 6,
+      "scheduledCount": 6,
+      "proposedCount": 6,
+      "unassignedCount": 0,
+      "conflictCount": 0
+    },
+    "conflicts": []
+  }
+}
+```
+
+### 5. Confirm the completed schedule (`200 OK`)
+
+```http
+POST /api/schedule/confirm
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+
+{}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "schedule": {
+    "campaignId": "camp-2026-fall",
+    "status": "confirmed",
+    "isReadOnly": true,
+    "summary": {
+      "totalShortlisted": 6,
+      "scheduledCount": 6,
+      "proposedCount": 6,
+      "unassignedCount": 0,
+      "conflictCount": 0
+    },
+    "conflicts": []
+  }
+}
+```
+
+---
+
 ## `GET /api/interviews/mine`
 
 - **Allowed roles**: `interviewer`
@@ -626,18 +906,6 @@ Content-Type: application/json
       "finalResult": "fail",
       "resultPublishedAt": "…"
     },
-    {
-      "id": "A09",
-      "campaignId": "camp-2026-fall",
-      "positionId": "pos-design",
-      "positionTitle": "Design & Media Specialist",
-      "department": "Creative Arts",
-      "submittedAt": "…",
-      "screeningStatus": "rejected",
-      "interview": null,
-      "finalResult": "pending",
-      "resultPublishedAt": "…"
-    }
   ]
 }
 ```
@@ -749,5 +1017,6 @@ Content-Type: application/json
 
 ## Changes
 
+- `2026-12-04`: Added a complete fresh-seed setup sequence (close campaign, finish screening, generate and resolve the draft schedule, and confirm C9) before the C10/C11 examples so the file can run independently after each seed.
 - `2026-11-25`: Initial interviewer assessments, final pass/fail results, and in-app notifications contract defined for steps C10 and C11.
-- `2026-11-25`: Updated `GET /api/results` and `GET /api/applications/mine` response examples to show both object and `null` item shapes (`A03`–`A06` with `assessment: null`; rejected `A09` with `interview: null`) so `contract-check.mjs` validates trailing array items accurately.
+- `2026-11-25`: Updated `GET /api/results` and `GET /api/applications/mine` response examples to show both object and `null` item shapes (`A03`–`A06` with `assessment: null`; `studentA`’s list contains only owned applications `A01` and `A02` (the rejected seed application `A08` belongs to another applicant)) so `contract-check.mjs` validates trailing array items accurately.
