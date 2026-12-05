@@ -64,7 +64,7 @@ describe('04 — Scheduling & R5', () => {
           windowEnd: '12:00',
           slotDurationMinutes: 20
         });
-
+        
       // Assert: schedule generation succeeds.
       assert.equal(response.status, 200);
 
@@ -88,5 +88,55 @@ describe('04 — Scheduling & R5', () => {
       assert.ok(!applicationIds.includes('A07'));
       assert.ok(!applicationIds.includes('A08'));
     });
+
+    it('should reject saving when no schedule has been generated', async () => {
+      const response = await api()
+      .put('/api/schedule')
+      .set({ Authorization: `Bearer ${execToken}` })
+      .send({ assignments: [] });
+
+      assert.equal(response.status, 409);
+    });
+
+    it('should reject exporting when no schedule has been generated', async () => {
+      const response = await api()
+      .get('/api/schedule/export')
+      .set({ Authorization: `Bearer ${execToken}` });
+
+      assert.equal(response.status, 409);
+    });
+  });
+  it('should return the initial schedule state', async () => {
+    const response = await api()
+      .get('/api/schedule')
+      .set({ Authorization: `Bearer ${execToken}` });
+
+    assert.equal(response.status, 200);
+
+    const schedule = response.body.schedule;
+
+    assert.ok(schedule, 'Response should contain schedule');
+    assert.equal(schedule.status, 'not_generated');
+    assert.equal(schedule.isReadOnly, false);
+    assert.equal(schedule.savedAt, null);
+    assert.equal(schedule.confirmedAt, null);
+
+    assert.deepEqual(schedule.parameters, {
+      date: '2026-12-07',
+      windowStart: '09:00',
+      windowEnd: '12:00',
+      slotDurationMinutes: 20
+    });
+
+    assert.deepEqual(schedule.summary, {
+      totalShortlisted: 4,
+      scheduledCount: 0,
+      proposedCount: 0,
+      unassignedCount: 0,
+      conflictCount: 0
+    });
+
+    assert.deepEqual(schedule.conflicts, []);
+    assert.deepEqual(schedule.assignments, []);
   });
 });
