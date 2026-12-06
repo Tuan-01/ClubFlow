@@ -366,9 +366,20 @@ describe('R7 — Confirmation conditions and lock', () => {
   it('should reject confirmation when schedule has unassigned applications', async () => {
     const auth = { Authorization: `Bearer ${execToken}` };
 
+    for (const id of ['A01', 'A02']) {
+      const response = await api()
+        .patch(`/api/applications/${id}/decision`)
+        .set(auth)
+        .send({ decision: 'shortlisted' });
+
+      assert.equal(response.status, 200);
+    }
+
     // Close campaign and reject the remaining submitted application.
-    await api().patch('/api/applications/A07/decision')
-      .set(auth).send({ decision: 'rejected' });
+    const decision = await api()
+    .patch('/api/applications/A07/decision')
+    .set(auth)
+    .send({ decision: 'rejected' });
 
     await api().post('/api/campaign/close')
       .set(auth).send({});
@@ -397,6 +408,16 @@ describe('R7 — Confirmation conditions and lock', () => {
 
   it('should confirm a valid schedule and make it read-only', async () => {
     const auth = { Authorization: `Bearer ${execToken}` };
+    
+    // Screen A01 and A02 so only A07 remains pending.
+    for (const id of ['A01', 'A02']) {
+      const response = await api()
+        .patch(`/api/applications/${id}/decision`)
+        .set(auth)
+        .send({ decision: 'shortlisted' });
+
+      assert.equal(response.status, 200);
+    }
 
     // Resolve the remaining submitted application.
     const decision = await api()

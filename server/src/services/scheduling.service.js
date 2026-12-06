@@ -236,7 +236,13 @@ export async function generateSchedule({
 
   
   // 9. Assign each shortlisted application.
-  for (const application of applications) {
+  const sortedApplications = [...applications].sort(
+    (a, b) =>
+      a.availability_slots.length - b.availability_slots.length ||
+      a.id.localeCompare(b.id)
+  );
+
+  for (const application of sortedApplications) {
     const eligibleInterviewers = interviewers.filter((interviewer) =>
       interviewer.position_ids.includes(application.position_id)
     );
@@ -503,5 +509,314 @@ export async function exportSchedule() {
 }
 
 
+export async function updateAssignment(id, {
+  startTime,
+  endTime,
+  interviewerId,
+  roomId
+}) {
+  return await withTransaction(async (client) => {
+    // 1. Find assignment.
+    const { rows: assignmentRows } = await client.query(
+      `SELECT *
+       FROM schedule_assignments
+       WHERE id = $1 AND campaign_id = $2
+       FOR UPDATE`,
+      [id, DEFAULT_CAMPAIGN_ID]
+    );
 
+    const assignment = assignmentRows[0];
+
+    if (!assignment) {
+      throw new AppError(404, 'NOT_FOUND', 'Assignment was not found.');
+    }
+
+    // 2. Check schedule.
+    const { rows: scheduleRows } = await client.query(
+      `SELECT status, slot_duration_minutes
+       FROM schedules
+       WHERE campaign_id = $1
+       FOR UPDATE`,
+      [DEFAULT_CAMPAIGN_ID]
+    );
+
+    const schedule = scheduleRows[0];
+
+    if (!schedule || schedule.status === 'not_generated') {
+      throw new AppError(
+        409,
+        'SCHEDULE_NOT_GENERATED',
+        'Generate a schedule before editing assignments.'
+      );
+    }
+
+    if (schedule.status === 'confirmed') {
+      throw new AppError(
+        409,
+        'SCHEDULE_CONFIRMED',
+        'The confirmed schedule cannot be changed.'
+      );
+    }
+
+    // 3. Validate time and duration.
+    const validTime =
+      typeof startTime === 'string' &&
+      typeof endTime === 'string' &&
+      /^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) &&
+      /^([01]\d|2[0-3]):[0-5]\d$/.test(endTime);
+
+    if (!validTime) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'Invalid time format.');
+    }
+
+    const duration =
+      slotsOverlap(startTime, endTime, startTime, endTime)
+        ? (
+            Number(endTime.slice(0, 2)) * 60 +
+            Number(endTime.slice(3, 5)) -
+            Number(startTime.slice(0, 2)) * 60 -
+            Number(startTime.slice(3, 5))
+          )
+        : 0;
+
+    if (duration !== schedule.slot_duration_minutes) {
+      throw new AppError(
+        400,
+        'VALIDATION_ERROR',
+        'The time range must match the configured slot duration.'
+      );
+    }
+
+    // 4. Validate interviewer.
+    const { rows: interviewerRows } = await client.query(
+      `SELECT ip.position_ids, ip.available_slots
+       FROM interviewer_profiles ip
+       JOIN users u ON u.id = ip.user_id
+       WHERE ip.user_id = $1
+         AND ip.campaign_id = $2
+         AND u.role = 'interviewer'`,
+      [interviewerId, DEFAULT_CAMPAIGN_ID]
+    );
+
+    const interviewer = interviewerRows[0];
+
+    if (
+      !interviewer ||
+      !interviewer.position_ids.includes(assignment.position_id)
+    ) {
+      throw new AppError(
+        400,
+        'VALIDATION_ERROR',
+        'The interviewer is not assigned to this position.'
+      );
+    }
+
+    // 5. Validate room.
+    const { rows: setupRows } = await client.query(
+      `SELECT selected_room_ids
+       FROM interview_setups
+       WHERE campaign_id = $1`,
+      [DEFAULT_CAMPAIGN_ID]
+    );
+
+    const selectedRoomIds = setupRows[0]?.selected_room_ids ?? [];
+
+    if (!selectedRoomIds.includes(roomId)) {
+      throw new AppError(
+        400,
+        'VALIDATION_ERROR',
+        'The room is not selected in interview setup.'
+      );
+    }
+
+    // 6. Check availability.
+    const { rows: applicationRows } = await client.query(
+      `SELECT availability_slots
+       FROM applications
+       WHERE id = $1`,
+      [assignment.application_id]
+    );
+
+    // 7. Update assignment.
+    await client.query(
+      `UPDATE schedule_assignments
+       SET start_time = $1,
+           end_time = $2,
+           interviewer_id = $3,
+           room_id = $4,
+           status = 'proposed',
+           reason = '',
+           conflict_with = '[]'::jsonb
+       WHERE id = $5`,
+      [startTime, endTime, interviewerId, roomId, id]
+    );
+
+    // 8. Load all assignments again.
+    const { rows: allAssignments } = await client.query(
+      `SELECT id, application_id, applicant_id,
+              start_time, end_time, interviewer_id, room_id
+       FROM schedule_assignments
+       WHERE campaign_id = $1`,
+      [DEFAULT_CAMPAIGN_ID]
+    );
+
+    // 9. Recheck conflicts for every assignment.
+    const conflictsById = new Map();
+
+    for (const current of allAssignments) {
+      conflictsById.set(current.id, []);
+    }
+
+    for (let i = 0; i < allAssignments.length; i++) {
+      for (let j = i + 1; j < allAssignments.length; j++) {
+        const a = allAssignments[i];
+        const b = allAssignments[j];
+
+        if (
+          !a.start_time || !a.end_time ||
+          !b.start_time || !b.end_time ||
+          !slotsOverlap(a.start_time, a.end_time, b.start_time, b.end_time)
+        ) {
+          continue;
+        }
+
+        const sameApplicant = a.applicant_id === b.applicant_id;
+        const sameInterviewer =
+          a.interviewer_id && a.interviewer_id === b.interviewer_id;
+        const sameRoom = a.room_id && a.room_id === b.room_id;
+
+        if (sameApplicant || sameInterviewer || sameRoom) {
+          conflictsById.get(a.id).push(b.id);
+          conflictsById.get(b.id).push(a.id);
+        }
+      }
+    }
+
+    // 10. Save conflict status and reason.
+    for (const current of allAssignments) {
+      const conflictIds = conflictsById.get(current.id);
+      const status = conflictIds.length > 0 ? 'conflict' : (
+        current.start_time ? 'proposed' : 'unassigned'
+      );
+
+      const reason = conflictIds.length > 0
+        ? `Conflicts with ${conflictIds.join(', ')}. Time: ${current.start_time}-${current.end_time}.`
+        : '';
+
+      await client.query(
+        `UPDATE schedule_assignments
+         SET status = $1,
+             reason = $2,
+             conflict_with = $3::jsonb
+         WHERE id = $4`,
+        [status, reason, JSON.stringify(conflictIds), current.id]
+      );
+    }
+
+    return true;
+  }).then(() => getSchedule());
+}
+
+export async function confirmSchedule() {
+  await withTransaction(async (client) => {
+    
+    // 1. Lock the schedule row if it exists.
+    const { rows: scheduleRows } = await client.query(
+      `SELECT status
+       FROM schedules
+       WHERE campaign_id = $1
+       FOR UPDATE`,
+      [DEFAULT_CAMPAIGN_ID]
+    );
+
+    const schedule = scheduleRows[0];
+
+    if (schedule?.status === 'confirmed') {
+      throw new AppError(
+        409,
+        'SCHEDULE_CONFIRMED',
+        'The schedule has already been confirmed.'
+      );
+    }
+
+    // 2. Campaign must be closed.
+    const { rows: campaignRows } = await client.query(
+      `SELECT status
+       FROM campaigns
+       WHERE id = $1`,
+      [DEFAULT_CAMPAIGN_ID]
+    );
+
+    if (campaignRows[0]?.status !== 'closed') {
+      throw new AppError(
+        409,
+        'CAMPAIGN_NOT_CLOSED',
+        'Close the campaign before confirming the schedule.'
+      );
+    }
+
+    // 3. No submitted applications may remain.
+    const { rows: pendingRows } = await client.query(
+      `SELECT id
+       FROM applications
+       WHERE campaign_id = $1
+         AND screening_status = 'submitted'
+       ORDER BY id`,
+      [DEFAULT_CAMPAIGN_ID]
+    );
+
+    if (pendingRows.length > 0) {
+      const applicationIds = pendingRows.map((row) => row.id);
+      
+      throw new AppError(
+        409,
+        'PENDING_SCREENING',
+        `Applications still need screening: ${applicationIds.join(', ')}.`
+      );
+    }
+
+    // 4. A schedule must have been generated.
+    if (!schedule || schedule.status === 'not_generated') {
+      throw new AppError(
+        409,
+        'SCHEDULE_INCOMPLETE',
+        'Generate a schedule before confirming it.'
+      );
+    }
+
+
+    // 5. Every assignment must be proposed.
+    const { rows: incompleteRows } = await client.query(
+      `SELECT application_id, status, reason
+       FROM schedule_assignments
+       WHERE campaign_id = $1
+         AND status <> 'proposed'
+       ORDER BY application_id`,
+      [DEFAULT_CAMPAIGN_ID]
+    );
+
+    if (incompleteRows.length > 0) {
+      const details = incompleteRows.map((row) =>
+        `${row.application_id} (${row.status}: ${row.reason || 'No reason provided'})`
+      );
+
+      throw new AppError(
+        409,
+        'SCHEDULE_INCOMPLETE',
+        `Schedule has incomplete assignments: ${details.join('; ')}.`
+      );
+    }
+
+    // 6. Confirm and lock the schedule.
+    await client.query(
+      `UPDATE schedules
+       SET status = 'confirmed',
+           confirmed_at = NOW()
+       WHERE campaign_id = $1`,
+      [DEFAULT_CAMPAIGN_ID]
+    );
+  });
+
+  return getSchedule();
+}
 

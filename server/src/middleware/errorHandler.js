@@ -44,14 +44,17 @@ export function errorHandler(err, _req, res, _next) {
   }
 
   if (err instanceof AppError) {
-    return res.status(err.status).json({
-      error: {
-        code: err.code,
-        message: err.message,
-        fields: err.fields || {}
-      }
-    });
-  }
+  return res.status(err.status).json({
+    code: err.code,
+    message: err.message,
+    fields: err.fields || {},
+    error: {
+      code: err.code,
+      message: err.message,
+      fields: err.fields || {}
+    }
+  });
+}
 
   console.error('Unhandled server error:', err?.message || err);
   return res.status(500).json({

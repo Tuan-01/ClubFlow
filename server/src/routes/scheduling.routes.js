@@ -5,7 +5,9 @@ import {
   getSchedule,
   generateSchedule,
   saveSchedule,
-  exportSchedule
+  exportSchedule,
+  updateAssignment,
+  confirmSchedule
 } from '../services/scheduling.service.js';
 
 const router = Router();
@@ -23,7 +25,16 @@ router.post('/generate', async (req, res, next) => {
     next(err);
   }
 });
-router.patch('/assignments/:id', notImplemented('PATCH /api/schedule/assignments/:id'));
+
+router.patch('/assignments/:id', async (req, res, next) => {
+  try {
+    const result = await updateAssignment(req.params.id, req.body);
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.put('/', async (req, res, next) => {
   try {
     const result = await saveSchedule();
@@ -32,6 +43,7 @@ router.put('/', async (req, res, next) => {
     next(err);
   }
 });
+
 router.get('/export', async (req, res, next) => {
   try {
     const result = await exportSchedule();
@@ -40,7 +52,15 @@ router.get('/export', async (req, res, next) => {
     next(err);
   }
 });
-router.post('/confirm', notImplemented('POST /api/schedule/confirm'));
+
+router.post('/confirm', async (req, res, next) => {
+  try {
+    const result = await confirmSchedule();
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
 
 router.get('/', async (req, res, next) => {
   try {
