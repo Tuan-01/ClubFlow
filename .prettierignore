@@ -1,0 +1,15 @@
+node_modules/
+client/dist/
+server/uploads/
+checks/
+mock/
+package-lock.json
+client/package-lock.json
+server/package-lock.json
+
+# Legacy PA#2 static files at repository root (outside React build)
+/index.html
+/application-review.html
+/interview-scheduling.html
+/styles.css
+/clubflow.js

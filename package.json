@@ -1,0 +1,23 @@
+{
+  "name": "clubflow",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ClubFlow root quality gates (formatter, linter, server tests, client build)",
+  "scripts": {
+    "format:check": "prettier --check \"client/src/**/*.{js,jsx,css}\" \"server/src/**/*.js\" \"server/test/**/*.js\"",
+    "format": "prettier --write \"client/src/**/*.{js,jsx,css}\" \"server/src/**/*.js\" \"server/test/**/*.js\"",
+    "lint": "eslint \"client/src/**/*.{js,jsx}\" \"server/src/**/*.js\" \"server/test/**/*.js\"",
+    "test": "npm --prefix server test",
+    "build": "npm --prefix client run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2"
+  }
+}
