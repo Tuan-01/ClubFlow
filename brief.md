@@ -219,3 +219,42 @@ Implement`R3`, `R4`, `PATCH /:id/note`, `PATCH /:id/decision`, và siết `S1` t
      - Trong `buildFilterQueryParts` (dùng cho `GET /api/applications` và `/export`), nếu bất kỳ query param nào (`search`, `positionId`, `status`, `sortBy`, `sortOrder`, `page`, `pageSize`) không phải kiểu `string` (ví dụ query object `[$ne]=null`) → ném `AppError(400, 'VALIDATION_ERROR', ...)` để không bị bỏ qua bộ lọc; giữ toàn bộ query dùng `$1, $2` và tra `sortBy` qua `ALLOWED_APPLICATION_SORT_COLUMNS`.
 - Chạy `git diff -- server/test` (phải rỗng) và `npm test` trong `server/` xác nhận toàn bộ `00`–`03` pass 100%
 ```
+
+---
+
+## Prompt 11 — Update Phase 2 Contract Docs (`docs/api/04-scheduling.md`, `05-interviews-and-results.md`)
+
+```text
+Update `docs/api/04-scheduling.md` and `docs/api/05-interviews-and-results.md` so each file runs standalone on a fresh `npm run seed`:
+- Add fresh-seed preparation requests (review A01/A02 shortlisted, A07 rejected, close campaign, and for 05 also generate and confirm the schedule) at the top of each file.
+- Record all changes under `## Changes` before writing tests or server implementation.
+```
+
+---
+
+## Prompt 12 — TDD Scheduling Module (`R5`, `R6`, `R7`)
+
+```text
+Follow strict TDD for `04-scheduling` (never modify existing tests in `server/test/`, never add packages requiring install scripts, all SQL parameterized):
+1. Write failing tests in `server/test/04-scheduling.test.js` for `GET /api/schedule`, `POST /api/schedule/generate` (`R5`), `PUT /api/schedule`, and `GET /api/schedule/export`; commit red tests first.
+2. Implement `server/src/utils/scheduleEngine.js`, `server/src/services/scheduling.service.js`, and `server/src/routes/scheduling.routes.js` to pass `R5`.
+3. Append failing tests to `server/test/04-scheduling.test.js` for `R6` (moving `A01` and `A02` into `09:00-09:20` marks both `conflict` naming each other) and `R7` (`POST /api/schedule/confirm` refusals when open/unreviewed/unassigned/conflicting, and post-confirmation `409` read-only lock); commit red tests first, then implement `updateAssignment` and `confirmSchedule`.
+```
+
+---
+
+## Prompt 13 — TDD Interviews, Assessments, Results & Notifications (`R8`) and Security `S4`
+
+```text
+Follow strict TDD for `05-interviews-and-results` (`R8`) and Security `S4`:
+1. Write failing tests in `server/test/05-interviews.test.js` covering `GET /api/interviews/mine`, `POST /api/interviews/:id/assessment` (assigned interviewer only, once, post-C9), `GET /api/results`, `PATCH /api/results/:applicationId`, `POST /api/results/publish`, `GET /api/notifications`, and `PATCH /api/notifications/:id/read`; commit red tests first, then implement `interviews.service.js` and `interviews.routes.js`.
+2. Write comprehensive Security `S4` tests in `server/test/06-security-s4.test.js` covering the full ownership matrix (`studentB` vs `A01`/CV/list, unauthenticated CV `401`, `int-comms` vs `A01`/CV/assessment, `studentA` vs executive operations) and asserting `SEED_A01_INTERNAL_NOTE` never leaks on any accessible `GET` endpoint before C9, after C9, or after assessment submission.
+```
+
+---
+
+## Prompt 14 — Complete PA#4 from Step 2.5 Onward (Frontend Integration, Rebuild `client/dist/`, `BACKEND.md`, `AI-LOG.md`, `SELF_ASSESSMENT_REPORT.md`, Clean-Copy Verification)
+
+```text
+Hoàn thành phần còn lại của PA4 từ bước 2.5 trở đi, commit thì hướng dẫn từng commit để tôi tự commit
+```
