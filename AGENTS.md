@@ -1,12 +1,12 @@
-# ClubFlow AI Assistant Rules & Project Constraints (PA#4)
+# ClubFlow AI Assistant Rules & Project Constraints (PA#5 — Harness & Final Build)
 
-This document establishes the strict rules, architectural constraints, API contract workflow, server security/testing rules, design tokens, and QA verification procedures for AI coding assistants and team members working on **ClubFlow** for **PA#4 — Express Back-End & PostgreSQL Persistence** (integrated with the PA#3 React front end in `client/`).
+This document establishes the strict rules, technical stack, automated quality gates, API contract workflow, security/testing rules, design tokens, and verification procedures for AI coding assistants and team members working on **ClubFlow** (React 19 + Vite front end in `client/`, Express + PostgreSQL back end in `server/`, and root quality harness).
 
 ---
 
 ## 1. Project Overview & Scope
 - **Project**: ClubFlow — Centralized Student Club Recruitment Management System.
-- **Milestone**: PA#4 — Production Express + PostgreSQL back end in `server/` supporting the full main flow (`C1`–`C11`), business rules (`R1`–`R8`), security requirements (`S1`–`S5`), and full integration with the React front end (`client/dist/`).
+- **Milestone**: PA#5 — Harness, Automated Gates, CI & Final Build supporting the full main flow (`C1`–`C11`), business rules (`R1`–`R8`), security requirements (`S1`–`S5`), and production integration (`client/dist/` + `server/`).
 - **Semester Scope**:
   - One club, one active recruitment campaign at a time, and one interview date per campaign.
   - Pre-provisioned demo accounts for all 3 roles (`exec`, `studentA` with applications `A01` and `A02`, `studentB` with `A03`, `int-content`, `int-comms` — as documented in `docs/api/README.md` and `server/src/db/seed.js`).
@@ -45,9 +45,18 @@ This document establishes the strict rules, architectural constraints, API contr
   - Every authenticated API request must include `Authorization: Bearer <token>`.
   - Mutations update React state directly from the API response without reloading the page.
 - **Styling**: Plain CSS bundled into the Vite build (no unapproved external CSS frameworks or CDNs; zero `!important`).
-- **Legacy PA#3 Mock (`mock/`)**: Zero-dependency Node.js mock kept for historical reference; PA#4 runs against the Express + PostgreSQL backend in `server/`.
+- **Quality Gates & CI (Repository Root)**:
+  - **Root Tooling (`package.json`)**: Prettier (`.prettierrc`, `.prettierignore`) and ESLint 9 flat config (`eslint.config.js` for React 19 JSX + Node.js 22 ESM + `node:test`).
+  - **Install (fresh copy)**: `npm ci` (root), `cd server && npm ci --ignore-scripts`, `cd client && npm ci`.
+  - **Single-Command Gates (from repository root)**:
+    - Formatter check: `npm run format:check` (fix locally with `npm run format`)
+    - Linter: `npm run lint`
+    - Server tests: `npm test` (equivalent to `cd server && npm test`, running `node --test --test-concurrency=1 "test/**/*.test.js"` against `postgres:17`)
+    - Client build: `npm run build` (equivalent to `cd client && npm run build`)
+  - **GitHub Actions CI**: `.github/workflows/ci.yml` runs all four gates automatically on every `push` and `pull_request` to `main` using Node.js 22 and a `postgres:17` service.
+- **Legacy PA#3 Mock (`mock/`)**: Archived zero-dependency mock ignored by Prettier/ESLint; the final build runs against the Express + PostgreSQL backend in `server/`.
 - **Vite Proxy**: `client/vite.config.js` MUST forward `/api` to `http://localhost:3001` in **both** `server.proxy` and `preview.proxy` so `npm run dev` and `npx vite preview` reach the Express server seamlessly.
-- **Dependencies**: Do not add any new npm package without explicit user approval.
+- **Dependencies**: Do not add any new npm package without explicit user approval, and never add root tooling packages into `server/package.json`.
 
 ---
 
@@ -59,9 +68,9 @@ This document establishes the strict rules, architectural constraints, API contr
 - **Relative Paths Only**: All `fetch`/HTTP calls in `client/` MUST use relative `/api/...` paths (never `http://localhost:3001/...`).
 - **Zero Hardcoded Data**: Campaigns, positions, applications, interviewers, slots, rooms, schedules, assessments, notifications, and summary counts MUST come from or be computed from API responses.
 - **Required Screen States**: Every screen that loads data MUST handle:
-  1. **Loading** (`MOCK_MODE=slow`): clear loading state, no blank screen.
-  2. **Error** (`MOCK_MODE=error`): clear error message with an **in-page Retry button** that re-fetches without reloading the page.
-  3. **Empty** (`MOCK_MODE=empty`): explicit empty-state message and `0` counts (never an error or blank area).
+  1. **Loading**: clear loading state while fetching, no blank screen.
+  2. **Error**: clear error message with an **in-page Retry button** that re-fetches without reloading the page.
+  3. **Empty**: explicit empty-state message and `0` counts (never an error or blank area).
 - **Request Discipline**: One request per resource loaded; no repeated polling loops while waiting; search inputs must debounce or cancel in-flight requests rather than sending a request per keystroke.
 
 ---
@@ -105,6 +114,13 @@ Applies to all main-flow forms (sign-in, campaign builder C3, interview setup C4
 
 ## 7. Project "Never List" (Strict Prohibitions)
 
+### Harness, Gates & Human-Gate Never List (PA#5)
+AI assistants and team members MUST NEVER:
+1. **NEVER weaken a gate to go green**: never delete or `.skip` a test, loosen an assertion, switch off a real ESLint/Prettier rule in `eslint.config.js` or `.prettierrc`, add `eslint-disable` / `prettier-ignore` comments, or add `continue-on-error: true` / `|| true` to `.github/workflows/ci.yml`. Any unavoidable exception must state its reason in both the commit message and `HARNESS.md`.
+2. **NEVER put a real student's CV or personal data** in any AI prompt, test fixture, or `server/src/db/seed.js` — use synthetic demo personas and minimal generated PDF fixtures only.
+3. **NEVER let an AI assistant run `git push` to `main`**, create/move release tags (`final`), or edit real secrets in `server/.env` — these are strictly human-gated steps (`server/.env.example` holds placeholder values only).
+4. **NEVER change the database schema outside `server/src/db/schema.sql`** (keep `server/src/db/seed.js` idempotent and in sync with the schema).
+
 ### Server & Security Never List (PA#4)
 AI assistants and team members MUST NEVER:
 1. **NEVER commit `server/.env`** or any real secret, `JWT_SECRET`, password, or database connection string to Git (`S2`). Fail fast at startup if `JWT_SECRET` or `DATABASE_URL` is missing.
@@ -141,19 +157,25 @@ AI assistants and team members MUST NEVER:
 ## 8. Quality Assurance & Verification Checklist
 Before declaring any task complete, verify all of the following:
 
-### 1. Server Tests, Seed & Offline Install Check (PA#4)
+### 1. Automated Quality Gates (Root & CI)
+Run every gate from the repository root (identical to `.github/workflows/ci.yml`):
+- `npm run format:check` — Prettier passes with 0 formatting warnings across `client/src/`, `server/src/`, and `server/test/`.
+- `npm run lint` — ESLint passes with 0 errors and 0 warnings across `client/src/`, `server/src/`, and `server/test/`.
+- `npm test` (`cd server && npm test`) — 100% of `node --test --test-concurrency=1 "test/**/*.test.js"` suites pass against `postgres:17`.
+- `npm run build` (`cd client && npm run build`) — Vite builds `client/dist/` cleanly.
+- Verify `.github/workflows/ci.yml` passes on `main` after human push.
+
+### 2. Server Seed, Offline Install & Test Integrity
 - In `server/`: confirm `npm ci --ignore-scripts` works cleanly without build/install scripts.
 - Run `npm run seed` twice consecutively on PostgreSQL and confirm both succeed idempotently.
-- Run `npm test` (`node --test "test/**/*.test.js"`) and confirm 100% pass after verifying failing tests were committed first.
-- Run `git diff -- server/test` after every implementation edit to confirm existing tests were not modified or weakened.
+- Run `git diff -- server/test` after every implementation edit to confirm no assertion was weakened or skipped.
 - Verify `git log --all --full-history -- "*env*"` contains no committed `.env` or real secrets.
 
-### 2. Contract, Build & End-to-End Integration
+### 3. Contract & End-to-End Integration
 - Start the Express server (`npm run seed && npm start` in `server/`) and verify `node contract-check.mjs --base http://localhost:3001` passes against freshly seeded state for each file in `docs/api/`.
-- Run `npm run build` in `client/` so `client/dist/` is up to date.
 - Start Express (`server/`) and `npx vite preview` (`client/`), confirm `/api` proxies to `http://localhost:3001`, and verify `C1`–`C11` end-to-end (including persistence across server restarts without re-seeding, 401 session expiry redirect, and authorized PDF CV viewing).
 
-### 3. Routing, Auth & Console Layout Checks (`360px`, `768px`, `1280px`)
+### 4. Routing, Auth & Console Layout Checks (`360px`, `768px`, `1280px`)
 - Open every route in `FRONTEND.md` directly and reload; verify signed-out redirect-and-return, role protection, sign-out cleanup, and 404 screen.
 - In browser DevTools Console at `360px`, `768px`, and `1280px`:
 ```javascript
@@ -168,5 +190,5 @@ document.documentElement.clientWidth
 ```
 - Verify standalone buttons and links at `360px` have computed height `>= 44px`, and body/button text meets WCAG AA (`>= 4.5:1`).
 
-### 4. W3C HTML Validation
+### 5. W3C HTML Validation
 - Copy the rendered `<html>` from DevTools for each main screen and check it in [W3C Nu HTML Checker](https://validator.w3.org/nu/) — verify **0 errors**.
