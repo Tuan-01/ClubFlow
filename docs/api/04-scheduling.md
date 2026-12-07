@@ -33,7 +33,8 @@ Content-Type: application/json
   "application": {
     "id": "A01",
     "screeningStatus": "shortlisted",
-    "positionId": "pos-content"
+    "positionId": "pos-content",
+    …
   },
   "statistics": {
     "totalApplications": 8,
@@ -65,7 +66,8 @@ Content-Type: application/json
   "application": {
     "id": "A02",
     "screeningStatus": "shortlisted",
-    "positionId": "pos-comms"
+    "positionId": "pos-comms",
+    …
   },
   "statistics": {
     "totalApplications": 8,
@@ -97,7 +99,8 @@ Content-Type: application/json
   "application": {
     "id": "A07",
     "screeningStatus": "rejected",
-    "positionId": "pos-comms"
+    "positionId": "pos-comms",
+    …
   },
   "statistics": {
     "totalApplications": 8,
@@ -127,7 +130,8 @@ Content-Type: application/json
   "campaign": {
     "id": "camp-2026-fall",
     "status": "closed",
-    "applicationsOpen": false
+    "applicationsOpen": false,
+    …
   }
 }
 ```
@@ -231,7 +235,7 @@ Content-Type: application/json
 }
 ```
 
-### Example — Generate draft schedule with Proposed, Conflict, and Unassigned rows (`200 OK`)
+### Example — Generate draft schedule for shortlisted applications (`200 OK`)
 
 ```http
 POST /api/schedule/generate
@@ -265,9 +269,75 @@ Content-Type: application/json
     },
     "summary": {
       "totalShortlisted": 6,
-      "scheduledCount": 5,
-      "proposedCount": 3,
-      "unassignedCount": 1,
+      "scheduledCount": 6,
+      "proposedCount": 6,
+      "unassignedCount": 0,
+      "conflictCount": 0
+    },
+    "conflicts": [],
+    "assignments": [
+      {
+        "id": "sch-A01",
+        "applicationId": "A01",
+        "applicantId": "u-studenta",
+        "applicantName": "Nguyễn Minh Anh",
+        "studentId": "S20241001",
+        "positionId": "pos-content",
+        "positionTitle": "Content Team Specialist",
+        "date": "2026-12-07",
+        "startTime": "09:40",
+        "endTime": "10:00",
+        "interviewerId": "u-int-content",
+        "interviewerName": "Trần Gia Huy",
+        "roomId": "room-a",
+        "roomName": "Room A (Media Lab)",
+        "status": "proposed",
+        "reason": null,
+        "conflictWith": []
+      },
+      …
+    ]
+  }
+}
+```
+
+### Example — Move A01 to 09:00–09:20 creating a real applicant conflict with A02 (`200 OK`)
+
+```http
+PATCH /api/schedule/assignments/sch-A01
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+
+{
+  "startTime": "09:00",
+  "endTime": "09:20",
+  "interviewerId": "u-int-content",
+  "roomId": "room-b"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "schedule": {
+    "campaignId": "camp-2026-fall",
+    "status": "draft",
+    "isReadOnly": false,
+    "savedAt": null,
+    "confirmedAt": null,
+    "parameters": {
+      "date": "2026-12-07",
+      "windowStart": "09:00",
+      "windowEnd": "12:00",
+      "slotDurationMinutes": 20
+    },
+    "summary": {
+      "totalShortlisted": 6,
+      "scheduledCount": 6,
+      "proposedCount": 4,
+      "unassignedCount": 0,
       "conflictCount": 2
     },
     "conflicts": [
@@ -293,10 +363,10 @@ Content-Type: application/json
         "endTime": "09:20",
         "interviewerId": "u-int-content",
         "interviewerName": "Trần Gia Huy",
-        "roomId": "room-a",
-        "roomName": "Room A (Media Lab)",
+        "roomId": "room-b",
+        "roomName": "Room B (Seminar 302)",
         "status": "conflict",
-        "reason": "Applicant Nguyễn Minh Anh overlaps with A02 at 09:00-09:20.",
+        "reason": "…",
         "conflictWith": ["sch-A02"]
       },
       …
@@ -320,7 +390,7 @@ Content-Type: application/json
   - `409 Conflict` (`CAMPAIGN_NOT_CLOSED` | `PENDING_SCREENING` | `SCHEDULE_INCOMPLETE` | `SCHEDULE_CONFIRMED`):
     - Refused if applications are still open, unreviewed applications remain (`submitted`), no draft exists, or any shortlisted application is `unassigned` or `conflict` (naming the affected application IDs and reasons in `error.message` and `error.fields`).
 
-### Example — Refuse confirmation while conflict and unassigned rows remain (`409 Conflict`)
+### Example — Refuse confirmation while conflict rows remain (`409 Conflict`)
 
 ```http
 POST /api/schedule/confirm
@@ -337,10 +407,9 @@ Content-Type: application/json
 {
   "error": {
     "code": "SCHEDULE_INCOMPLETE",
-    "message": "Cannot confirm schedule: unresolved conflicts (A01, A02) and unassigned applications (A04) remain.",
+    "message": "…",
     "fields": {
-      "conflicts": "A01 and A02 overlap for Nguyễn Minh Anh at 09:00-09:20.",
-      "unassigned": "A04 (Phạm Quốc Bảo) has no assigned slot."
+      "conflicts": "…"
     }
   }
 }
@@ -351,7 +420,7 @@ Content-Type: application/json
 ## `PATCH /api/schedule/assignments/:id`
 
 - **Allowed roles**: `executive`
-- **Path parameters**: `id` (`string`, required, e.g. `sch-A02`, `sch-A04`)
+- **Path parameters**: `id` (`string`, required, e.g. `sch-A01`, `sch-A04`)
 - **Headers**: `Authorization: Bearer <token>`
 - **Request body (`application/json`)**:
   - `startTime` (`string`, required): `HH:MM`.
@@ -366,17 +435,17 @@ Content-Type: application/json
   - `404 Not Found` (`NOT_FOUND`): assignment `:id` does not exist.
   - `409 Conflict` (`SCHEDULE_CONFIRMED`): editing is disabled after schedule confirmation.
 
-### Example — Resolve conflict on A02 (`200 OK`)
+### Example — Resolve conflict on A01 (`200 OK`)
 
 ```http
-PATCH /api/schedule/assignments/sch-A02
+PATCH /api/schedule/assignments/sch-A01
 Authorization: Bearer {{token:exec}}
 Content-Type: application/json
 
 {
   "startTime": "09:40",
   "endTime": "10:00",
-  "interviewerId": "u-int-comms",
+  "interviewerId": "u-int-content",
   "roomId": "room-c"
 }
 ```
@@ -400,9 +469,9 @@ Content-Type: application/json
     },
     "summary": {
       "totalShortlisted": 6,
-      "scheduledCount": 5,
-      "proposedCount": 5,
-      "unassignedCount": 1,
+      "scheduledCount": 6,
+      "proposedCount": 6,
+      "unassignedCount": 0,
       "conflictCount": 0
     },
     "conflicts": [],
@@ -416,12 +485,12 @@ Content-Type: application/json
         "positionId": "pos-content",
         "positionTitle": "Content Team Specialist",
         "date": "2026-12-07",
-        "startTime": "09:00",
-        "endTime": "09:20",
+        "startTime": "09:40",
+        "endTime": "10:00",
         "interviewerId": "u-int-content",
         "interviewerName": "Trần Gia Huy",
-        "roomId": "room-a",
-        "roomName": "Room A (Media Lab)",
+        "roomId": "room-c",
+        "roomName": "Room C (Design Studio)",
         "status": "proposed",
         "reason": null,
         "conflictWith": []
@@ -432,7 +501,7 @@ Content-Type: application/json
 }
 ```
 
-### Example — Assign slot to Unassigned A04 (`200 OK`)
+### Example — Edit slot for A04 (`200 OK`)
 
 ```http
 PATCH /api/schedule/assignments/sch-A04
@@ -440,8 +509,8 @@ Authorization: Bearer {{token:exec}}
 Content-Type: application/json
 
 {
-  "startTime": "10:20",
-  "endTime": "10:40",
+  "startTime": "11:20",
+  "endTime": "11:40",
   "interviewerId": "u-int-content",
   "roomId": "room-c"
 }
@@ -617,6 +686,7 @@ Content-Type: application/json
 
 ## Changes
 
+- `2026-12-07`: Added missing `, …` wildcards to fresh-seed preparation response shapes and aligned the draft-generation → R6 conflict edit (`sch-A01` moved to `09:00-09:20`) → `409` confirm refusal → resolve sequence with the real R5 scheduler on seed data.
 - `2026-12-04`: Added fresh-seed preparation requests to shortlist A01/A02, reject A07, and close the campaign before the scheduling examples; documented the seed-derived final review counts.
 - `2026-11-25`: Initial interview scheduling, conflict detection, and confirmation contract defined for steps C8 and C9.
 - `2026-11-26`: Clarified that `GET /api/schedule` returns schedule data without duplicating `interviewers`/`rooms` lookup lists (fetched via `GET /api/interview-setup`), and documented `409 SCHEDULE_NOT_GENERATED` on `PUT /api/schedule`.
