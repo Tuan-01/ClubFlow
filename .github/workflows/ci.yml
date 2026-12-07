@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  gates:
+    name: Format, Lint, Test & Build
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: clubflow
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d clubflow"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install root gate dependencies
+        run: npm ci
+
+      - name: Install server dependencies (no install scripts)
+        working-directory: server
+        run: npm ci --ignore-scripts
+
+      - name: Install client dependencies
+        working-directory: client
+        run: npm ci
+
+      - name: Gate 1 - Formatter check (Prettier)
+        run: npm run format:check
+
+      - name: Gate 2 - Linter (ESLint)
+        run: npm run lint
+
+      - name: Gate 3 - Server tests (node:test + PostgreSQL 17)
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/clubflow
+          JWT_SECRET: ci-test-secret-clubflow-pa5
+          APP_TODAY: 2026-11-18
+          UPLOAD_DIR: ./uploads
+        run: npm test
+
+      - name: Gate 4 - Client production build (Vite)
+        run: npm run build
