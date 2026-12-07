@@ -46,8 +46,10 @@ router.put('/', async (req, res, next) => {
 
 router.get('/export', async (req, res, next) => {
   try {
-    const result = await exportSchedule();
-    res.json(result);
+    const csv = await exportSchedule();
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="interview-timetable.csv"');
+    res.status(200).send(csv);
   } catch (err) {
     next(err);
   }

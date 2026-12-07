@@ -65,7 +65,7 @@ export async function getMyInterviews(interviewerId) {
     startTime: row.startTime,
     endTime: row.endTime,
     roomName: row.roomName,
-    cvUrl: null,
+    cvUrl: `/api/applications/${row.applicationId}/cv`,
     assessment: row.assessmentRecommendation
       ? {
           recommendation: row.assessmentRecommendation,
@@ -174,7 +174,7 @@ export async function submitAssessment(interviewId, interviewerId, data) {
   }
 
   // 6. Save assessment.
-  const assessmentId = randomUUID();
+  const assessmentId = `asm-${assignment.application_id}`;
 
   try {
     const result = await pool.query(
@@ -468,11 +468,12 @@ export async function publishResults() {
     );
 
     if (pendingResult.rows.length > 0) {
+      const pendingIds = pendingResult.rows.map((row) => row.id).join(', ');
       throw new AppError(
         409,
         'PENDING_RESULTS',
-        'All eligible applications must have a final result before publishing.',
-        { pending: pendingResult.rows.map((row) => row.id) }
+        'Record Pass or Fail for all eligible applications before publishing.',
+        { pending: `Pending applications: ${pendingIds}` }
       );
     }
 
@@ -497,11 +498,11 @@ export async function publishResults() {
          'notif-' || a.id,
          a.applicant_id,
          a.id,
-         'Interview result published',
+         'Final Result Published — ' || a.position_title,
+         'Your application ' || a.id || ' for ' || a.position_title || ' resulted in: ' ||
          CASE
-           WHEN a.final_result = 'pass'
-             THEN 'Congratulations! Your application has passed.'
-           ELSE 'Your application was not successful this time.'
+           WHEN a.final_result = 'pass' THEN 'Pass.'
+           ELSE 'Fail.'
          END
        FROM applications a
        WHERE a.campaign_id = $1
@@ -598,6 +599,13 @@ export async function markNotificationRead(notificationId, userId) {
        application_id AS "applicationId",
        title,
        message,
+       CASE
+         WHEN application_id IS NOT NULL THEN
+           (SELECT final_result
+            FROM applications
+            WHERE id = notifications.application_id)
+         ELSE NULL
+       END AS result,
        is_read AS "isRead",
        created_at AS "createdAt"`,
     [notificationId]

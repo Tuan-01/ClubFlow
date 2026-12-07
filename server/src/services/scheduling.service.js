@@ -1,16 +1,93 @@
 /**
  * Interview scheduling & confirmation service (Owner: Tuân - 24127579).
  */
-import { randomUUID } from 'node:crypto';
 import { pool, withTransaction } from '../db/pool.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { DEFAULT_CAMPAIGN_ID } from './campaigns.service.js';
+import { DEFAULT_CAMPAIGN_ID, getExecutiveCampaign } from './campaigns.service.js';
 import {
   generateTimeSlots,
   isAvailable,
   isValidSlotDuration,
   slotsOverlap
 } from '../utils/scheduleEngine.js';
+
+function csvEscape(value) {
+  const str = value === null || value === undefined ? '' : String(value);
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function buildConflictsList(assignments) {
+  const conflicts = [];
+  const seen = new Set();
+
+  for (let i = 0; i < assignments.length; i += 1) {
+    for (let j = i + 1; j < assignments.length; j += 1) {
+      const a = assignments[i];
+      const b = assignments[j];
+
+      if (
+        !a.startTime || !a.endTime ||
+        !b.startTime || !b.endTime ||
+        !slotsOverlap(a.startTime, a.endTime, b.startTime, b.endTime)
+      ) {
+        continue;
+      }
+
+      const timeSlot = `${a.startTime}-${a.endTime}`;
+      const pairIds = [a.id, b.id].sort();
+      const pairApps = [a.applicationId, b.applicationId].sort();
+
+      if (a.applicantId === b.applicantId) {
+        const key = `applicant:${a.applicantId}:${pairIds.join(':')}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          conflicts.push({
+            type: 'applicant',
+            entityName: a.applicantName,
+            timeSlot,
+            assignmentIds: pairIds,
+            message: `Applicant ${a.applicantName} has overlapping interviews (${pairApps.join(' and ')}) at ${timeSlot}.`
+          });
+        }
+      }
+
+      if (a.interviewerId && a.interviewerId === b.interviewerId) {
+        const key = `interviewer:${a.interviewerId}:${pairIds.join(':')}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          const name = a.interviewerName || a.interviewerId;
+          conflicts.push({
+            type: 'interviewer',
+            entityName: name,
+            timeSlot,
+            assignmentIds: pairIds,
+            message: `Interviewer ${name} has overlapping interviews (${pairApps.join(' and ')}) at ${timeSlot}.`
+          });
+        }
+      }
+
+      if (a.roomId && a.roomId === b.roomId) {
+        const key = `room:${a.roomId}:${pairIds.join(':')}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          const name = a.roomName || a.roomId;
+          conflicts.push({
+            type: 'room',
+            entityName: name,
+            timeSlot,
+            assignmentIds: pairIds,
+            message: `Room ${name} is double-booked (${pairApps.join(' and ')}) at ${timeSlot}.`
+          });
+        }
+      }
+    }
+  }
+
+  return conflicts;
+}
 
 
 export async function getSchedule() {
@@ -46,37 +123,32 @@ export async function getSchedule() {
 
   const totalShortlisted = applicationRows[0].total_shortlisted;
 
-  const summary = {
-    totalShortlisted,
-    scheduledCount: 0,
-    proposedCount: 0,
-    unassignedCount: 0,
-    conflictCount: 0
-  };
-
   const { rows: assignmentRows } = await pool.query(
-  `SELECT
-      sa.id,
-      sa.application_id,
-      sa.applicant_id,
-      sa.position_id,
-      sa.date,
-      sa.start_time,
-      sa.end_time,
-      sa.interviewer_id,
-      sa.room_id,
-      sa.status,
-      sa.reason,
-      sa.conflict_with,
-      a.full_name AS applicant_name,
-      u.name AS interviewer_name,
-      r.name AS room_name
-    FROM schedule_assignments sa
-    JOIN applications a ON a.id = sa.application_id
-    LEFT JOIN users u ON u.id = sa.interviewer_id
-    LEFT JOIN rooms r ON r.id = sa.room_id
-    WHERE sa.campaign_id = $1
-    ORDER BY sa.date, sa.start_time, sa.id`,
+    `SELECT
+       sa.id,
+       sa.application_id,
+       sa.applicant_id,
+       sa.position_id,
+       sa.date,
+       sa.start_time,
+       sa.end_time,
+       sa.interviewer_id,
+       sa.room_id,
+       sa.status,
+       sa.reason,
+       sa.conflict_with,
+       a.full_name AS applicant_name,
+       a.student_id AS student_id,
+       p.title AS position_title,
+       u.name AS interviewer_name,
+       r.name AS room_name
+     FROM schedule_assignments sa
+     JOIN applications a ON a.id = sa.application_id
+     JOIN positions p ON p.id = sa.position_id
+     LEFT JOIN users u ON u.id = sa.interviewer_id
+     LEFT JOIN rooms r ON r.id = sa.room_id
+     WHERE sa.campaign_id = $1
+     ORDER BY sa.application_id ASC, sa.id ASC`,
     [DEFAULT_CAMPAIGN_ID]
   );
 
@@ -85,7 +157,9 @@ export async function getSchedule() {
     applicationId: row.application_id,
     applicantId: row.applicant_id,
     applicantName: row.applicant_name,
+    studentId: row.student_id,
     positionId: row.position_id,
+    positionTitle: row.position_title,
     date: row.date,
     startTime: row.start_time,
     endTime: row.end_time,
@@ -94,9 +168,24 @@ export async function getSchedule() {
     roomId: row.room_id,
     roomName: row.room_name,
     status: row.status,
-    reason: row.reason ?? '',
-    conflictWith: row.conflict_with
+    reason: row.reason ? row.reason : null,
+    conflictWith: Array.isArray(row.conflict_with) ? row.conflict_with : []
   }));
+
+  const proposedCount = assignments.filter((item) => item.status === 'proposed').length;
+  const conflictCount = assignments.filter((item) => item.status === 'conflict').length;
+  const unassignedCount = assignments.filter((item) => item.status === 'unassigned').length;
+  const scheduledCount = proposedCount + conflictCount;
+
+  const summary = {
+    totalShortlisted,
+    scheduledCount,
+    proposedCount,
+    unassignedCount,
+    conflictCount
+  };
+
+  const conflicts = buildConflictsList(assignments);
 
   return {
     schedule: {
@@ -107,7 +196,7 @@ export async function getSchedule() {
       confirmedAt: schedule.confirmed_at,
       parameters,
       summary,
-      conflicts: [],
+      conflicts,
       assignments
     }
   };
@@ -118,29 +207,44 @@ export async function generateSchedule({
   windowStart,
   windowEnd,
   slotDurationMinutes
-}) {
-  // 1. Validate input.
-  if (
-    !date ||
-    !windowStart ||
-    !windowEnd ||
-    !isValidSlotDuration(slotDurationMinutes)
-  ) {
-    throw new AppError(
-      400,
-      'INVALID_PARAMETERS',
-      'Invalid schedule parameters.'
-    );
+} = {}) {
+  // 1. Validate input per field.
+  const fields = {};
+  const hhmmRe = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    fields.date = 'Valid interview date (YYYY-MM-DD) is required.';
+  } else {
+    const parsedDate = new Date(`${date}T00:00:00Z`);
+    if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) {
+      fields.date = 'Valid interview date (YYYY-MM-DD) is required.';
+    }
   }
 
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-    !generateTimeSlots(windowStart, windowEnd, slotDurationMinutes).length
-  ) {
+  if (typeof windowStart !== 'string' || !hhmmRe.test(windowStart)) {
+    fields.windowStart = 'Window start time must use HH:MM format.';
+  }
+
+  if (typeof windowEnd !== 'string' || !hhmmRe.test(windowEnd)) {
+    fields.windowEnd = 'Window end time must use HH:MM format.';
+  } else if (typeof windowStart === 'string' && hhmmRe.test(windowStart) && windowEnd <= windowStart) {
+    fields.windowEnd = 'Window end time must be after start time.';
+  }
+
+  if (!isValidSlotDuration(slotDurationMinutes)) {
+    fields.slotDurationMinutes = 'Slot duration must be 15, 20, or 30 minutes.';
+  }
+
+  if (Object.keys(fields).length === 0 && !generateTimeSlots(windowStart, windowEnd, slotDurationMinutes).length) {
+    fields.windowEnd = 'Window must be long enough to fit at least one interview slot.';
+  }
+
+  if (Object.keys(fields).length > 0) {
     throw new AppError(
       400,
-      'INVALID_PARAMETERS',
-      'Invalid date or interview time window.'
+      'VALIDATION_ERROR',
+      'Invalid schedule generation parameters.',
+      fields
     );
   }
 
@@ -175,6 +279,14 @@ export async function generateSchedule({
       ORDER BY id`,
     [DEFAULT_CAMPAIGN_ID]
   );
+
+  if (applications.length === 0) {
+    throw new AppError(
+      409,
+      'NO_SHORTLISTED_APPLICATIONS',
+      'Shortlist at least one application before generating a schedule.'
+    );
+  }
 
   // 4. Get interview setup.
   const { rows: setupRows } = await pool.query(
@@ -390,7 +502,7 @@ export async function generateSchedule({
       )
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
         [
-          randomUUID(),
+          `sch-${assignment.applicationId}`,
           DEFAULT_CAMPAIGN_ID,
           assignment.applicationId,
           assignment.applicantId,
@@ -441,12 +553,20 @@ export async function saveSchedule() {
     [DEFAULT_CAMPAIGN_ID]
   );
 
-  // 2. Reject saving if no schedule exists yet.
+  // 2. Reject saving if no schedule exists yet or already confirmed.
   if (!rows.length || rows[0].status === 'not_generated') {
     throw new AppError(
       409,
       'SCHEDULE_NOT_GENERATED',
       'Generate a schedule before saving.'
+    );
+  }
+
+  if (rows[0].status === 'confirmed') {
+    throw new AppError(
+      409,
+      'SCHEDULE_CONFIRMED',
+      'The confirmed schedule cannot be changed.'
     );
   }
 
@@ -482,30 +602,67 @@ export async function exportSchedule() {
     );
   }
 
-  // 3. Fetch assignments.
+  // 3. Fetch assignments and build CSV.
   const { rows: assignments } = await pool.query(
     `SELECT
        sa.id,
        sa.application_id AS "applicationId",
-       sa.applicant_id AS "applicantId",
-       u.name AS "applicantName",
-       p.title AS "positionName",
+       a.full_name AS "applicantName",
+       a.student_id AS "studentId",
+       p.title AS "positionTitle",
        sa.date,
        sa.start_time AS "startTime",
        sa.end_time AS "endTime",
-       sa.interviewer_id AS "interviewerId",
-       sa.room_id AS "roomId",
+       u.name AS "interviewerName",
+       r.name AS "roomName",
        sa.status,
        sa.reason
      FROM schedule_assignments sa
-     LEFT JOIN users u ON u.id = sa.applicant_id
-     LEFT JOIN positions p ON p.id = sa.position_id
+     JOIN applications a ON a.id = sa.application_id
+     JOIN positions p ON p.id = sa.position_id
+     LEFT JOIN users u ON u.id = sa.interviewer_id
+     LEFT JOIN rooms r ON r.id = sa.room_id
      WHERE sa.campaign_id = $1
-     ORDER BY sa.date, sa.start_time`,
+     ORDER BY sa.date ASC, sa.start_time ASC NULLS LAST, sa.application_id ASC`,
     [DEFAULT_CAMPAIGN_ID]
   );
 
-  return { assignments };
+  const headers = [
+    'Application ID',
+    'Applicant Name',
+    'Student ID',
+    'Position',
+    'Date',
+    'Start Time',
+    'End Time',
+    'Interviewer',
+    'Room',
+    'Status',
+    'Reason'
+  ];
+
+  const lines = [headers.map(csvEscape).join(',')];
+  for (const row of assignments) {
+    lines.push(
+      [
+        row.applicationId,
+        row.applicantName,
+        row.studentId,
+        row.positionTitle,
+        row.date,
+        row.startTime || '',
+        row.endTime || '',
+        row.interviewerName || '',
+        row.roomName || '',
+        row.status,
+        row.reason || ''
+      ]
+        .map(csvEscape)
+        .join(',')
+    );
+  }
+
+  return lines.join('\n');
 }
 
 
@@ -559,14 +716,24 @@ export async function updateAssignment(id, {
     }
 
     // 3. Validate time and duration.
-    const validTime =
-      typeof startTime === 'string' &&
-      typeof endTime === 'string' &&
-      /^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) &&
-      /^([01]\d|2[0-3]):[0-5]\d$/.test(endTime);
+    const hhmmRe = /^([01]\d|2[0-3]):[0-5]\d$/;
+    const fields = {};
 
-    if (!validTime) {
-      throw new AppError(400, 'VALIDATION_ERROR', 'Invalid time format.');
+    if (typeof startTime !== 'string' || !hhmmRe.test(startTime)) {
+      fields.startTime = 'Start time must use HH:MM format.';
+    }
+    if (typeof endTime !== 'string' || !hhmmRe.test(endTime)) {
+      fields.endTime = 'End time must use HH:MM format.';
+    }
+    if (typeof interviewerId !== 'string' || !interviewerId.trim()) {
+      fields.interviewerId = 'Interviewer is required.';
+    }
+    if (typeof roomId !== 'string' || !roomId.trim()) {
+      fields.roomId = 'Room is required.';
+    }
+
+    if (Object.keys(fields).length > 0) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'Invalid assignment fields.', fields);
     }
 
     const duration =
@@ -583,7 +750,10 @@ export async function updateAssignment(id, {
       throw new AppError(
         400,
         'VALIDATION_ERROR',
-        'The time range must match the configured slot duration.'
+        'The time range must match the configured slot duration.',
+        {
+          endTime: `Time slot must be exactly ${schedule.slot_duration_minutes} minutes.`
+        }
       );
     }
 
@@ -607,7 +777,10 @@ export async function updateAssignment(id, {
       throw new AppError(
         400,
         'VALIDATION_ERROR',
-        'The interviewer is not assigned to this position.'
+        'The interviewer is not assigned to this position.',
+        {
+          interviewerId: 'Interviewer is not assigned to this position.'
+        }
       );
     }
 
@@ -625,7 +798,10 @@ export async function updateAssignment(id, {
       throw new AppError(
         400,
         'VALIDATION_ERROR',
-        'The room is not selected in interview setup.'
+        'The room is not selected in interview setup.',
+        {
+          roomId: 'Room is not selected in interview setup.'
+        }
       );
     }
 
@@ -654,7 +830,7 @@ export async function updateAssignment(id, {
     // 8. Load all assignments again.
     const { rows: allAssignments } = await client.query(
       `SELECT id, application_id, applicant_id,
-              start_time, end_time, interviewer_id, room_id
+              start_time, end_time, interviewer_id, room_id, reason
        FROM schedule_assignments
        WHERE campaign_id = $1`,
       [DEFAULT_CAMPAIGN_ID]
@@ -662,9 +838,11 @@ export async function updateAssignment(id, {
 
     // 9. Recheck conflicts for every assignment.
     const conflictsById = new Map();
+    const conflictAppsById = new Map();
 
     for (const current of allAssignments) {
       conflictsById.set(current.id, []);
+      conflictAppsById.set(current.id, []);
     }
 
     for (let i = 0; i < allAssignments.length; i++) {
@@ -688,6 +866,8 @@ export async function updateAssignment(id, {
         if (sameApplicant || sameInterviewer || sameRoom) {
           conflictsById.get(a.id).push(b.id);
           conflictsById.get(b.id).push(a.id);
+          conflictAppsById.get(a.id).push(b.application_id);
+          conflictAppsById.get(b.id).push(a.application_id);
         }
       }
     }
@@ -695,13 +875,14 @@ export async function updateAssignment(id, {
     // 10. Save conflict status and reason.
     for (const current of allAssignments) {
       const conflictIds = conflictsById.get(current.id);
+      const conflictApps = conflictAppsById.get(current.id);
       const status = conflictIds.length > 0 ? 'conflict' : (
         current.start_time ? 'proposed' : 'unassigned'
       );
 
       const reason = conflictIds.length > 0
-        ? `Conflicts with ${conflictIds.join(', ')}. Time: ${current.start_time}-${current.end_time}.`
-        : '';
+        ? `Conflicts with ${conflictApps.join(', ')} at ${current.start_time}-${current.end_time}.`
+        : (current.start_time ? '' : (current.reason || 'No suitable time slot is available.'));
 
       await client.query(
         `UPDATE schedule_assignments
@@ -796,6 +977,20 @@ export async function confirmSchedule() {
     );
 
     if (incompleteRows.length > 0) {
+      const conflictRows = incompleteRows.filter((row) => row.status === 'conflict');
+      const unassignedRows = incompleteRows.filter((row) => row.status === 'unassigned');
+      const fields = {};
+      if (conflictRows.length > 0) {
+        fields.conflicts = conflictRows
+          .map((row) => `${row.application_id}: ${row.reason || 'overlap detected'}`)
+          .join('; ');
+      }
+      if (unassignedRows.length > 0) {
+        fields.unassigned = unassignedRows
+          .map((row) => `${row.application_id}: ${row.reason || 'no assigned slot'}`)
+          .join('; ');
+      }
+
       const details = incompleteRows.map((row) =>
         `${row.application_id} (${row.status}: ${row.reason || 'No reason provided'})`
       );
@@ -803,7 +998,8 @@ export async function confirmSchedule() {
       throw new AppError(
         409,
         'SCHEDULE_INCOMPLETE',
-        `Schedule has incomplete assignments: ${details.join('; ')}.`
+        `Cannot confirm schedule: ${details.join('; ')}.`,
+        fields
       );
     }
 
@@ -817,6 +1013,19 @@ export async function confirmSchedule() {
     );
   });
 
-  return getSchedule();
+  const [scheduleRes, campaignRes] = await Promise.all([
+    getSchedule(),
+    getExecutiveCampaign()
+  ]);
+
+  return {
+    schedule: scheduleRes.schedule,
+    campaign: {
+      ...campaignRes.campaign,
+      status: 'confirmed',
+      applicationsOpen: false,
+      isReadOnly: true
+    }
+  };
 }
 
