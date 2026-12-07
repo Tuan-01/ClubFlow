@@ -11,12 +11,12 @@ export function signAuthToken(user) {
       role: user.role,
       email: user.email,
       name: user.name,
-      studentId: user.studentId ?? null
+      studentId: user.studentId ?? null,
     },
     env.jwtSecret,
     {
       algorithm: 'HS256',
-      expiresIn: env.jwtExpiresIn
+      expiresIn: env.jwtExpiresIn,
     }
   );
 }
@@ -34,7 +34,7 @@ export function requireAuth(req, _res, next) {
 
   try {
     const payload = jwt.verify(token, env.jwtSecret, {
-      algorithms: ['HS256']
+      algorithms: ['HS256'],
     });
 
     if (!payload || typeof payload !== 'object' || !payload.sub || !VALID_ROLES.has(payload.role)) {
@@ -46,7 +46,7 @@ export function requireAuth(req, _res, next) {
       role: payload.role,
       email: payload.email,
       name: payload.name,
-      studentId: payload.studentId ?? null
+      studentId: payload.studentId ?? null,
     };
     return next();
   } catch {

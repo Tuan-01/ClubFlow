@@ -8,7 +8,10 @@ import { ExecutiveInterviewSetupPage } from './pages/ExecutiveInterviewSetupPage
 import { ExecutiveApplicationsPage } from './pages/ExecutiveApplicationsPage';
 import { PublicCampaignPage } from './pages/PublicCampaignPage';
 import { ApplyPage } from './pages/ApplyPage';
-import { ApplicantApplicationsPage, ApplicantApplicationDetailPage } from './pages/ApplicantApplicationsPage';
+import {
+  ApplicantApplicationsPage,
+  ApplicantApplicationDetailPage,
+} from './pages/ApplicantApplicationsPage';
 import { ExecutiveSchedulingPage } from './pages/ExecutiveSchedulingPage';
 import { InterviewerInterviewsPage } from './pages/InterviewerInterviewsPage';
 import { ExecutiveResultsPage } from './pages/ExecutiveResultsPage';

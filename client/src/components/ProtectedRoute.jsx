@@ -6,7 +6,7 @@ import { ErrorState, LoadingState } from './StateViews';
 const ROLE_DISPLAY = {
   executive: 'Executive',
   applicant: 'Applicant',
-  interviewer: 'Interviewer'
+  interviewer: 'Interviewer',
 };
 
 export function ProtectedRoute({ allowedRoles, children }) {
@@ -64,15 +64,13 @@ export function ProtectedRoute({ allowedRoles, children }) {
       <Layout title="Access Denied">
         <div className="page-header">
           <h1>Access denied</h1>
-          <p className="page-subtitle">
-            This route is restricted to {allowedText} accounts.
-          </p>
+          <p className="page-subtitle">This route is restricted to {allowedText} accounts.</p>
         </div>
         <section className="card" aria-labelledby="access-denied-heading">
           <h2 id="access-denied-heading">Permission required</h2>
           <p>
-            You are currently signed in as <strong>{user.name}</strong> ({currentText}).
-            You do not have permission to view this section.
+            You are currently signed in as <strong>{user.name}</strong> ({currentText}). You do not
+            have permission to view this section.
           </p>
           <div className="header-actions">
             <Link to={roleHome} className="btn btn-primary">

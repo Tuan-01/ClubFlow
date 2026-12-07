@@ -18,7 +18,8 @@ export function NotFoundPage() {
       <section className="card" aria-labelledby="not-found-heading">
         <h2 id="not-found-heading">Where would you like to go?</h2>
         <p className="text-muted">
-          The URL you entered does not exist or may have been moved. Use one of the links below to continue.
+          The URL you entered does not exist or may have been moved. Use one of the links below to
+          continue.
         </p>
         <div className="header-actions">
           <Link to="/" className="btn btn-primary">

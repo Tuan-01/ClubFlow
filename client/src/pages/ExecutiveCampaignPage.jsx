@@ -24,9 +24,10 @@ function createPositionRow(overrides = {}) {
     id: overrides.id || '',
     department: overrides.department ?? '',
     title: overrides.title ?? '',
-    quota: overrides.quota !== undefined && overrides.quota !== null ? String(overrides.quota) : '1',
+    quota:
+      overrides.quota !== undefined && overrides.quota !== null ? String(overrides.quota) : '1',
     description: overrides.description ?? '',
-    requirements: overrides.requirements ?? ''
+    requirements: overrides.requirements ?? '',
   };
 }
 
@@ -41,7 +42,7 @@ function campaignToFormState(campaign) {
     instructions: campaign?.instructions || '',
     positions: Array.isArray(campaign?.positions)
       ? campaign.positions.map((pos) => createPositionRow(pos))
-      : []
+      : [],
   };
 }
 
@@ -105,7 +106,8 @@ function validatePublishForm(form) {
         errors[`positions[${idx}].title`] = 'Position title is required (1–100 characters).';
       }
       if (!quotaText || !Number.isInteger(quotaNum) || quotaNum < 1 || quotaNum > 50) {
-        errors[`positions[${idx}].quota`] = 'Vacancy quota must be a whole number between 1 and 50.';
+        errors[`positions[${idx}].quota`] =
+          'Vacancy quota must be a whole number between 1 and 50.';
       }
       if (!desc || desc.length > 500) {
         errors[`positions[${idx}].description`] = 'Description is required (1–500 characters).';
@@ -154,7 +156,8 @@ function validateDraftForm(form) {
     if (quotaText !== '') {
       const quotaNum = Number(quotaText);
       if (Number.isNaN(quotaNum) || !Number.isInteger(quotaNum) || quotaNum < 1 || quotaNum > 50) {
-        errors[`positions[${idx}].quota`] = 'Vacancy quota must be a whole number between 1 and 50.';
+        errors[`positions[${idx}].quota`] =
+          'Vacancy quota must be a whole number between 1 and 50.';
       }
     }
     if (pos.description.trim().length > 500) {
@@ -184,7 +187,7 @@ function buildPayload(form, { isDraft }) {
         department: isDraft ? pos.department : pos.department.trim(),
         title: isDraft ? pos.title : pos.title.trim(),
         description: isDraft ? pos.description : pos.description.trim(),
-        requirements: isDraft ? pos.requirements : pos.requirements.trim()
+        requirements: isDraft ? pos.requirements : pos.requirements.trim(),
       };
       if (pos.id) {
         item.id = pos.id;
@@ -193,7 +196,7 @@ function buildPayload(form, { isDraft }) {
         item.quota = parsedQuota;
       }
       return item;
-    })
+    }),
   };
 }
 
@@ -352,7 +355,7 @@ export function ExecutiveCampaignPage() {
     if (isReadOnly || isBusy) return;
     const nextPositions = [
       ...form.positions,
-      createPositionRow({ department: presetDepartment, quota: '1' })
+      createPositionRow({ department: presetDepartment, quota: '1' }),
     ];
     const nextForm = { ...form, positions: nextPositions };
     setForm(nextForm);
@@ -400,8 +403,8 @@ export function ExecutiveCampaignPage() {
           title: pos.title ?? '',
           quota: pos.quota !== undefined && pos.quota !== null ? String(pos.quota) : '1',
           description: pos.description ?? '',
-          requirements: pos.requirements ?? ''
-        }))
+          requirements: pos.requirements ?? '',
+        })),
       };
     });
   };
@@ -412,17 +415,24 @@ export function ExecutiveCampaignPage() {
       setFormBanner({
         type: 'warning',
         title: 'Campaign locked (Read-Only)',
-        message: err.message || 'The interview schedule is confirmed, so the campaign can no longer be edited.'
+        message:
+          err.message ||
+          'The interview schedule is confirmed, so the campaign can no longer be edited.',
       });
       return;
     }
 
-    if (err instanceof ApiError && err.status === 400 && err.fields && Object.keys(err.fields).length > 0) {
+    if (
+      err instanceof ApiError &&
+      err.status === 400 &&
+      err.fields &&
+      Object.keys(err.fields).length > 0
+    ) {
       setFieldErrors(err.fields);
       setFormBanner({
         type: 'danger',
         title: 'Please review the highlighted fields',
-        message: err.message || 'Some campaign fields need attention.'
+        message: err.message || 'Some campaign fields need attention.',
       });
       focusFirstInvalidField(err.fields);
       return;
@@ -431,7 +441,8 @@ export function ExecutiveCampaignPage() {
     setFormBanner({
       type: 'danger',
       title: 'Request failed',
-      message: err?.message || 'Unable to save campaign changes. Your entered values have been kept.'
+      message:
+        err?.message || 'Unable to save campaign changes. Your entered values have been kept.',
     });
   };
 
@@ -445,7 +456,7 @@ export function ExecutiveCampaignPage() {
       setFormBanner({
         type: 'danger',
         title: 'Cannot save draft',
-        message: 'Fix the highlighted fields before saving your draft.'
+        message: 'Fix the highlighted fields before saving your draft.',
       });
       focusFirstInvalidField(draftErrors);
       return;
@@ -463,7 +474,7 @@ export function ExecutiveCampaignPage() {
       setFormBanner({
         type: 'success',
         title: 'Draft saved',
-        message: `Campaign draft saved at ${formatTimestamp(data.campaign?.draftSavedAt)}.`
+        message: `Campaign draft saved at ${formatTimestamp(data.campaign?.draftSavedAt)}.`,
       });
     } catch (err) {
       handleApiMutationError(err);
@@ -486,7 +497,7 @@ export function ExecutiveCampaignPage() {
       setFormBanner({
         type: 'danger',
         title: 'Cannot publish campaign',
-        message: 'Please correct the highlighted fields below before publishing.'
+        message: 'Please correct the highlighted fields below before publishing.',
       });
       focusFirstInvalidField(clientErrors);
       return;
@@ -504,7 +515,7 @@ export function ExecutiveCampaignPage() {
       setFormBanner({
         type: 'success',
         title: 'Campaign published',
-        message: `Campaign is live (${formatTimestamp(data.campaign?.publishedAt)}). Proceed to Interview Setup when ready.`
+        message: `Campaign is live (${formatTimestamp(data.campaign?.publishedAt)}). Proceed to Interview Setup when ready.`,
       });
     } catch (err) {
       handleApiMutationError(err);
@@ -540,7 +551,8 @@ export function ExecutiveCampaignPage() {
           <div>
             <h1>Recruitment Campaign Setup</h1>
             <p className="page-subtitle">
-              Configure campaign details, application timeline, departments, positions, and applicant instructions.
+              Configure campaign details, application timeline, departments, positions, and
+              applicant instructions.
             </p>
           </div>
           {!isLoading && !loadError && (
@@ -557,11 +569,7 @@ export function ExecutiveCampaignPage() {
       )}
 
       {!isLoading && loadError && (
-        <ErrorState
-          title="Unable to load campaign"
-          message={loadError}
-          onRetry={handleRetry}
-        />
+        <ErrorState title="Unable to load campaign" message={loadError} onRetry={handleRetry} />
       )}
 
       {!isLoading && !loadError && !campaign && (
@@ -578,7 +586,8 @@ export function ExecutiveCampaignPage() {
               <div className="alert-content">
                 <div className="alert-title">Campaign Locked (Schedule Confirmed)</div>
                 <p style={{ marginBottom: 0 }}>
-                  The interview schedule has been confirmed in Step C9. Campaign details, dates, and positions are now read-only.
+                  The interview schedule has been confirmed in Step C9. Campaign details, dates, and
+                  positions are now read-only.
                 </p>
               </div>
               <Link to="/executive/scheduling" className="btn btn-outline">
@@ -645,7 +654,10 @@ export function ExecutiveCampaignPage() {
 
               <div className="form-group">
                 <label htmlFor="campaign-name">
-                  Campaign Name <span className="required-mark" aria-hidden="true">*</span>
+                  Campaign Name{' '}
+                  <span className="required-mark" aria-hidden="true">
+                    *
+                  </span>
                 </label>
                 <input
                   ref={registerFieldRef('name')}
@@ -668,7 +680,10 @@ export function ExecutiveCampaignPage() {
 
               <div className="form-group">
                 <label htmlFor="campaign-club-name">
-                  Host Club <span className="required-mark" aria-hidden="true">*</span>
+                  Host Club{' '}
+                  <span className="required-mark" aria-hidden="true">
+                    *
+                  </span>
                 </label>
                 <input
                   ref={registerFieldRef('clubName')}
@@ -691,7 +706,10 @@ export function ExecutiveCampaignPage() {
 
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label htmlFor="campaign-description">
-                  Campaign Description <span className="required-mark" aria-hidden="true">*</span>
+                  Campaign Description{' '}
+                  <span className="required-mark" aria-hidden="true">
+                    *
+                  </span>
                 </label>
                 <textarea
                   ref={registerFieldRef('description')}
@@ -722,13 +740,17 @@ export function ExecutiveCampaignPage() {
             <section className="card" aria-labelledby="campaign-timeline-heading">
               <h2 id="campaign-timeline-heading">Application &amp; Interview Timeline</h2>
               <p className="text-muted">
-                Keep one consistent timeline: closing date must be after opening date, and interview date must be after closing date.
+                Keep one consistent timeline: closing date must be after opening date, and interview
+                date must be after closing date.
               </p>
 
               <div className="form-grid-3">
                 <div className="form-group">
                   <label htmlFor="campaign-opening-date">
-                    Opening Date <span className="required-mark" aria-hidden="true">*</span>
+                    Opening Date{' '}
+                    <span className="required-mark" aria-hidden="true">
+                      *
+                    </span>
                   </label>
                   <input
                     ref={registerFieldRef('openingDate')}
@@ -738,7 +760,9 @@ export function ExecutiveCampaignPage() {
                     value={form.openingDate}
                     onChange={(e) => updateField('openingDate', e.target.value)}
                     aria-invalid={Boolean(fieldErrors.openingDate)}
-                    aria-describedby={fieldErrors.openingDate ? 'campaign-opening-date-error' : undefined}
+                    aria-describedby={
+                      fieldErrors.openingDate ? 'campaign-opening-date-error' : undefined
+                    }
                     disabled={isReadOnly || isBusy}
                   />
                   {fieldErrors.openingDate && (
@@ -750,7 +774,10 @@ export function ExecutiveCampaignPage() {
 
                 <div className="form-group">
                   <label htmlFor="campaign-closing-date">
-                    Closing Date <span className="required-mark" aria-hidden="true">*</span>
+                    Closing Date{' '}
+                    <span className="required-mark" aria-hidden="true">
+                      *
+                    </span>
                   </label>
                   <input
                     ref={registerFieldRef('closingDate')}
@@ -760,7 +787,9 @@ export function ExecutiveCampaignPage() {
                     value={form.closingDate}
                     onChange={(e) => updateField('closingDate', e.target.value)}
                     aria-invalid={Boolean(fieldErrors.closingDate)}
-                    aria-describedby={fieldErrors.closingDate ? 'campaign-closing-date-error' : undefined}
+                    aria-describedby={
+                      fieldErrors.closingDate ? 'campaign-closing-date-error' : undefined
+                    }
                     disabled={isReadOnly || isBusy}
                   />
                   {fieldErrors.closingDate && (
@@ -772,7 +801,10 @@ export function ExecutiveCampaignPage() {
 
                 <div className="form-group">
                   <label htmlFor="campaign-interview-date">
-                    Interview Date <span className="required-mark" aria-hidden="true">*</span>
+                    Interview Date{' '}
+                    <span className="required-mark" aria-hidden="true">
+                      *
+                    </span>
                   </label>
                   <input
                     ref={registerFieldRef('interviewDate')}
@@ -782,7 +814,9 @@ export function ExecutiveCampaignPage() {
                     value={form.interviewDate}
                     onChange={(e) => updateField('interviewDate', e.target.value)}
                     aria-invalid={Boolean(fieldErrors.interviewDate)}
-                    aria-describedby={fieldErrors.interviewDate ? 'campaign-interview-date-error' : undefined}
+                    aria-describedby={
+                      fieldErrors.interviewDate ? 'campaign-interview-date-error' : undefined
+                    }
                     disabled={isReadOnly || isBusy}
                   />
                   {fieldErrors.interviewDate && (
@@ -799,7 +833,8 @@ export function ExecutiveCampaignPage() {
                 <div>
                   <h2 id="campaign-positions-heading">Departments &amp; Positions</h2>
                   <p className="text-muted">
-                    Add or remove department and position rows with quotas, descriptions, and requirements.
+                    Add or remove department and position rows with quotas, descriptions, and
+                    requirements.
                   </p>
                 </div>
                 <div className="header-actions">
@@ -808,7 +843,9 @@ export function ExecutiveCampaignPage() {
                     type="button"
                     className="btn btn-outline"
                     onClick={() => handleAddPosition('')}
-                    aria-describedby={fieldErrors.positions ? 'campaign-positions-error' : undefined}
+                    aria-describedby={
+                      fieldErrors.positions ? 'campaign-positions-error' : undefined
+                    }
                     disabled={isReadOnly || isBusy}
                   >
                     + Add Department / Position
@@ -823,7 +860,12 @@ export function ExecutiveCampaignPage() {
               </datalist>
 
               {fieldErrors.positions && (
-                <p id="campaign-positions-error" className="field-error" role="alert" style={{ marginBottom: '16px' }}>
+                <p
+                  id="campaign-positions-error"
+                  className="field-error"
+                  role="alert"
+                  style={{ marginBottom: '16px' }}
+                >
                   {fieldErrors.positions}
                 </p>
               )}
@@ -879,7 +921,10 @@ export function ExecutiveCampaignPage() {
                         <div className="form-grid-3">
                           <div className="form-group">
                             <label htmlFor={`pos-${idx}-department`}>
-                              Department <span className="required-mark" aria-hidden="true">*</span>
+                              Department{' '}
+                              <span className="required-mark" aria-hidden="true">
+                                *
+                              </span>
                             </label>
                             <input
                               ref={registerFieldRef(deptErrKey)}
@@ -888,7 +933,9 @@ export function ExecutiveCampaignPage() {
                               type="text"
                               list="department-suggestions"
                               value={pos.department}
-                              onChange={(e) => updatePositionField(idx, 'department', e.target.value)}
+                              onChange={(e) =>
+                                updatePositionField(idx, 'department', e.target.value)
+                              }
                               placeholder="e.g. Media & Communications"
                               aria-invalid={Boolean(fieldErrors[deptErrKey])}
                               aria-describedby={
@@ -905,7 +952,10 @@ export function ExecutiveCampaignPage() {
 
                           <div className="form-group">
                             <label htmlFor={`pos-${idx}-title`}>
-                              Position Title <span className="required-mark" aria-hidden="true">*</span>
+                              Position Title{' '}
+                              <span className="required-mark" aria-hidden="true">
+                                *
+                              </span>
                             </label>
                             <input
                               ref={registerFieldRef(titleErrKey)}
@@ -930,7 +980,10 @@ export function ExecutiveCampaignPage() {
 
                           <div className="form-group">
                             <label htmlFor={`pos-${idx}-quota`}>
-                              Vacancy Quota <span className="required-mark" aria-hidden="true">*</span>
+                              Vacancy Quota{' '}
+                              <span className="required-mark" aria-hidden="true">
+                                *
+                              </span>
                             </label>
                             <input
                               ref={registerFieldRef(quotaErrKey)}
@@ -959,14 +1012,19 @@ export function ExecutiveCampaignPage() {
                         <div className="form-grid-2">
                           <div className="form-group" style={{ marginBottom: 0 }}>
                             <label htmlFor={`pos-${idx}-description`}>
-                              Position Description <span className="required-mark" aria-hidden="true">*</span>
+                              Position Description{' '}
+                              <span className="required-mark" aria-hidden="true">
+                                *
+                              </span>
                             </label>
                             <textarea
                               ref={registerFieldRef(descErrKey)}
                               id={`pos-${idx}-description`}
                               name={descErrKey}
                               value={pos.description}
-                              onChange={(e) => updatePositionField(idx, 'description', e.target.value)}
+                              onChange={(e) =>
+                                updatePositionField(idx, 'description', e.target.value)
+                              }
                               placeholder="Describe responsibilities for this role..."
                               aria-invalid={Boolean(fieldErrors[descErrKey])}
                               aria-describedby={
@@ -983,14 +1041,19 @@ export function ExecutiveCampaignPage() {
 
                           <div className="form-group" style={{ marginBottom: 0 }}>
                             <label htmlFor={`pos-${idx}-requirements`}>
-                              Requirements <span className="required-mark" aria-hidden="true">*</span>
+                              Requirements{' '}
+                              <span className="required-mark" aria-hidden="true">
+                                *
+                              </span>
                             </label>
                             <textarea
                               ref={registerFieldRef(reqErrKey)}
                               id={`pos-${idx}-requirements`}
                               name={reqErrKey}
                               value={pos.requirements}
-                              onChange={(e) => updatePositionField(idx, 'requirements', e.target.value)}
+                              onChange={(e) =>
+                                updatePositionField(idx, 'requirements', e.target.value)
+                              }
                               placeholder="List skills or prerequisites for applicants..."
                               aria-invalid={Boolean(fieldErrors[reqErrKey])}
                               aria-describedby={
@@ -1039,7 +1102,10 @@ export function ExecutiveCampaignPage() {
 
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label htmlFor="campaign-instructions">
-                  Instructions for Applicants <span className="required-mark" aria-hidden="true">*</span>
+                  Instructions for Applicants{' '}
+                  <span className="required-mark" aria-hidden="true">
+                    *
+                  </span>
                 </label>
                 <textarea
                   ref={registerFieldRef('instructions')}
@@ -1087,11 +1153,7 @@ export function ExecutiveCampaignPage() {
                     {showPreview ? 'Hide Preview' : 'Preview Campaign'}
                   </button>
                 </div>
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  disabled={isReadOnly || isBusy}
-                >
+                <button type="submit" className="btn btn-primary" disabled={isReadOnly || isBusy}>
                   {submittingAction === 'publish' ? 'Publishing Campaign...' : 'Publish Campaign'}
                 </button>
               </div>

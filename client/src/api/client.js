@@ -62,7 +62,7 @@ export async function apiRequest(path, options = {}) {
     token,
     signal,
     headers: customHeaders = {},
-    responseType = 'json'
+    responseType = 'json',
   } = options;
 
   const url = normalizeApiPath(path);
@@ -88,7 +88,7 @@ export async function apiRequest(path, options = {}) {
       method,
       headers,
       body: method === 'GET' || method === 'HEAD' ? undefined : requestBody,
-      signal
+      signal,
     });
   } catch (err) {
     if (err && err.name === 'AbortError') {
@@ -98,7 +98,7 @@ export async function apiRequest(path, options = {}) {
       status: 0,
       code: 'NETWORK_ERROR',
       message: 'Unable to reach the server. Please check your connection and try again.',
-      fields: {}
+      fields: {},
     });
   }
 
@@ -130,7 +130,7 @@ export async function apiRequest(path, options = {}) {
       status: response.status,
       code: errPayload?.code || `HTTP_${response.status}`,
       message,
-      fields: errPayload?.fields || {}
+      fields: errPayload?.fields || {},
     });
   }
 
@@ -150,5 +150,5 @@ export const apiClient = {
   get: (path, options) => apiRequest(path, { ...options, method: 'GET' }),
   post: (path, body, options) => apiRequest(path, { ...options, method: 'POST', body }),
   put: (path, body, options) => apiRequest(path, { ...options, method: 'PUT', body }),
-  patch: (path, body, options) => apiRequest(path, { ...options, method: 'PATCH', body })
+  patch: (path, body, options) => apiRequest(path, { ...options, method: 'PATCH', body }),
 };

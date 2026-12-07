@@ -15,7 +15,7 @@ export function ErrorState({
   message = 'Unable to load data right now.',
   onRetry,
   retryLabel = 'Retry',
-  secondaryAction
+  secondaryAction,
 }) {
   return (
     <div className="state-box state-error" role="alert">
@@ -42,7 +42,7 @@ export function ErrorState({
 export function EmptyState({
   title = 'No items yet',
   message = 'There is nothing to display here yet.',
-  action
+  action,
 }) {
   return (
     <div className="state-box state-empty">

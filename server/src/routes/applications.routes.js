@@ -13,7 +13,7 @@ import {
   listMyApplications,
   submitApplication,
   updateApplicationDecision,
-  updateApplicationNote
+  updateApplicationNote,
 } from '../services/applications.service.js';
 
 const router = Router();
@@ -22,15 +22,15 @@ const updateNoteSchema = z.object({
   internalNote: z
     .string({
       required_error: 'Internal note is required.',
-      invalid_type_error: 'Internal note must be a string.'
+      invalid_type_error: 'Internal note must be a string.',
     })
-    .max(1000, 'Internal note must not exceed 1000 characters.')
+    .max(1000, 'Internal note must not exceed 1000 characters.'),
 });
 
 const updateDecisionSchema = z.object({
   decision: z.enum(['shortlisted', 'rejected'], {
-    errorMap: () => ({ message: 'Decision must be "shortlisted" or "rejected".' })
-  })
+    errorMap: () => ({ message: 'Decision must be "shortlisted" or "rejected".' }),
+  }),
 });
 
 async function requireScheduleNotConfirmed(message) {
@@ -132,7 +132,9 @@ router.patch('/:id/note', requireAuth, requireRole('executive'), async (req, res
 
 router.patch('/:id/decision', requireAuth, requireRole('executive'), async (req, res, next) => {
   try {
-    await requireScheduleNotConfirmed('Screening decisions are locked after schedule confirmation.');
+    await requireScheduleNotConfirmed(
+      'Screening decisions are locked after schedule confirmation.'
+    );
     const payload = parseWithSchema(
       updateDecisionSchema,
       req.body ?? {},

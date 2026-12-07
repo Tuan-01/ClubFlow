@@ -1,12 +1,7 @@
 import { after, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import {
-  api,
-  resetAndSeed,
-  closeDb,
-  loginAs
-} from './helpers.js';
+import { api, resetAndSeed, closeDb, loginAs } from './helpers.js';
 
 import { SEED_A01_INTERNAL_NOTE } from '../src/db/seed.js';
 
@@ -78,7 +73,7 @@ async function prepareConfirmedSchedule() {
   for (const [applicationId, decision] of [
     ['A01', 'shortlisted'],
     ['A02', 'shortlisted'],
-    ['A07', 'rejected']
+    ['A07', 'rejected'],
   ]) {
     response = await api()
       .patch(`/api/applications/${applicationId}/decision`)
@@ -95,7 +90,7 @@ async function prepareConfirmedSchedule() {
       date: '2026-12-07',
       windowStart: '09:00',
       windowEnd: '12:00',
-      slotDurationMinutes: 20
+      slotDurationMinutes: 20,
     });
 
   assert.equal(response.status, 200);
@@ -103,9 +98,7 @@ async function prepareConfirmedSchedule() {
   const assignments = response.body.schedule.assignments;
   assert.ok(assignments.length > 0);
 
-  const a01Assignment = assignments.find(
-    (item) => item.applicationId === 'A01'
-  );
+  const a01Assignment = assignments.find((item) => item.applicationId === 'A01');
 
   assert.ok(a01Assignment, 'A01 must have a generated interview assignment');
   assert.equal(
@@ -131,13 +124,11 @@ async function assertApplicantGetResponsesDoNotLeak(token) {
     ['/api/campaign/public', 'GET /api/campaign/public'],
     ['/api/applications/mine', 'GET /api/applications/mine'],
     ['/api/applications/A01', 'GET /api/applications/A01'],
-    ['/api/notifications', 'GET /api/notifications']
+    ['/api/notifications', 'GET /api/notifications'],
   ];
 
   for (const [url, description] of requests) {
-    const response = await api()
-      .get(url)
-      .set('Authorization', `Bearer ${token}`);
+    const response = await api().get(url).set('Authorization', `Bearer ${token}`);
 
     assert.equal(response.status, 200, `${description} should be accessible`);
     assertNoInternalNote(response, description);
@@ -158,13 +149,11 @@ async function assertInterviewerGetResponsesDoNotLeak(token) {
     ['/api/auth/me', 'GET /api/auth/me'],
     ['/api/campaign/public', 'GET /api/campaign/public'],
     ['/api/interviews/mine', 'GET /api/interviews/mine'],
-    ['/api/notifications', 'GET /api/notifications']
+    ['/api/notifications', 'GET /api/notifications'],
   ];
 
   for (const [url, description] of requests) {
-    const response = await api()
-      .get(url)
-      .set('Authorization', `Bearer ${token}`);
+    const response = await api().get(url).set('Authorization', `Bearer ${token}`);
 
     assert.equal(response.status, 200, `${description} should be accessible`);
     assertNoInternalNote(response, description);
@@ -176,10 +165,7 @@ async function assertInterviewerGetResponsesDoNotLeak(token) {
           .set('Authorization', `Bearer ${token}`);
 
         assert.equal(detailResponse.status, 200);
-        assertNoInternalNote(
-          detailResponse,
-          `GET /api/applications/${interview.applicationId}`
-        );
+        assertNoInternalNote(detailResponse, `GET /api/applications/${interview.applicationId}`);
 
         const cvResponse = await api()
           .get(`/api/applications/${interview.applicationId}/cv`)
@@ -188,10 +174,7 @@ async function assertInterviewerGetResponsesDoNotLeak(token) {
           .parse(pdfParser);
 
         assert.equal(cvResponse.status, 200);
-        assertNoInternalNote(
-          cvResponse,
-          `GET /api/applications/${interview.applicationId}/cv`
-        );
+        assertNoInternalNote(cvResponse, `GET /api/applications/${interview.applicationId}/cv`);
       }
     }
   }
@@ -226,36 +209,31 @@ describe('S4 — Application ownership and role authorization', () => {
     assert.equal(otherCv.status, 403);
 
     const applicationList = await api()
-  .get('/api/applications')
-  .set('Authorization', `Bearer ${studentBToken}`);
+      .get('/api/applications')
+      .set('Authorization', `Bearer ${studentBToken}`);
 
-assert.equal(applicationList.status, 403);
+    assert.equal(applicationList.status, 403);
 
-// studentB must still be able to list their own applications.
-const ownApplications = await api()
-    .get('/api/applications/mine')
-    .set('Authorization', `Bearer ${studentBToken}`);
+    // studentB must still be able to list their own applications.
+    const ownApplications = await api()
+      .get('/api/applications/mine')
+      .set('Authorization', `Bearer ${studentBToken}`);
 
     assert.equal(ownApplications.status, 200);
     assert.ok(Array.isArray(ownApplications.body.applications));
     assert.ok(
-      ownApplications.body.applications.some(
-        (application) => application.id === 'A03'
-      ),
+      ownApplications.body.applications.some((application) => application.id === 'A03'),
       'studentB should see their own application A03'
     );
 
     assert.ok(
-      ownApplications.body.applications.every(
-        (application) => application.id !== 'A01'
-      ),
+      ownApplications.body.applications.every((application) => application.id !== 'A01'),
       'studentB must not see studentA application A01'
     );
-});
+  });
 
   it('should return 401 when opening a CV without an access token', async () => {
-    const response = await api()
-      .get('/api/applications/A01/cv');
+    const response = await api().get('/api/applications/A01/cv');
 
     assert.equal(response.status, 401);
   });
@@ -281,15 +259,13 @@ const ownApplications = await api()
       .send({
         recommendation: 'recommend',
         score: 8,
-        feedback: 'Good communication and technical knowledge.'
+        feedback: 'Good communication and technical knowledge.',
       });
 
     assert.equal(assessmentResponse.status, 403);
 
     // Positive control: int-comms can access their own assigned application.
-    const commsAssignment = assignments.find(
-      (item) => item.interviewerId === 'u-int-comms'
-    );
+    const commsAssignment = assignments.find((item) => item.interviewerId === 'u-int-comms');
 
     assert.ok(commsAssignment, 'int-comms should have an assigned interview');
 
@@ -311,14 +287,13 @@ const ownApplications = await api()
       .post(`/api/interviews/${commsAssignment.id}/assessment`)
       .set('Authorization', `Bearer ${commsToken}`)
       .send({
-      recommendation: 'recommend',
-      score: 8,
-      feedback: 'Good communication and technical knowledge.'
-    });
+        recommendation: 'recommend',
+        score: 8,
+        feedback: 'Good communication and technical knowledge.',
+      });
 
     assert.equal(ownAssessment.status, 201);
   });
-
 });
 
 describe('S4 — Applicant cannot perform Executive operations', () => {
@@ -327,37 +302,38 @@ describe('S4 — Applicant cannot perform Executive operations', () => {
       {
         method: 'patch',
         url: '/api/applications/A01/decision',
-        body: { decision: 'shortlisted' }
+        body: { decision: 'shortlisted' },
       },
       {
         method: 'patch',
         url: '/api/applications/A01/decision',
-        body: { decision: 'rejected' }
+        body: { decision: 'rejected' },
       },
       {
         method: 'patch',
         url: '/api/schedule/assignments/sch-A01',
-        body: { status: 'confirmed' }
+        body: { status: 'confirmed' },
       },
       {
         method: 'post',
         url: '/api/schedule/confirm',
-        body: {}
+        body: {},
       },
       {
         method: 'patch',
         url: '/api/results/A01',
-        body: { finalResult: 'pass' }
+        body: { finalResult: 'pass' },
       },
       {
         method: 'post',
         url: '/api/results/publish',
-        body: {}
-      }
+        body: {},
+      },
     ];
 
     for (const request of requests) {
-      const response = await api()[request.method](request.url)
+      const response = await api()
+        [request.method](request.url)
         .set('Authorization', `Bearer ${studentAToken}`)
         .send(request.body);
 
@@ -391,7 +367,7 @@ describe('S4 — internalNote must never leak to applicants or interviewers', ()
       .send({
         recommendation: 'recommend',
         score: 8,
-        feedback: 'Good communication and technical knowledge.'
+        feedback: 'Good communication and technical knowledge.',
       });
 
     assert.equal(assessmentResponse.status, 201);

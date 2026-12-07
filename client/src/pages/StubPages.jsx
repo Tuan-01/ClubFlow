@@ -55,8 +55,8 @@ export function ApplicationDetailStubPage() {
       <section className="card" aria-labelledby="app-detail-stub-heading">
         <h2 id="app-detail-stub-heading">Application Detail View Pending Integration</h2>
         <p className="text-muted">
-          This protected Applicant route will load details for application <strong>{id}</strong> from{' '}
-          <code>GET /api/applications/{id}</code> in Phase 2.
+          This protected Applicant route will load details for application <strong>{id}</strong>{' '}
+          from <code>GET /api/applications/{id}</code> in Phase 2.
         </p>
         <div className="header-actions">
           <Link to="/applications" className="btn btn-primary">

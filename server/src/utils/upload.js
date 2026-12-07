@@ -11,28 +11,32 @@ export const cvUploadMiddleware = multer({
   storage: multer.memoryStorage(),
   limits: {
     fileSize: env.maxCvBytes,
-    files: 1
-  }
+    files: 1,
+  },
 }).single('cv');
 
 export function isPdfBuffer(buffer) {
-  return Buffer.isBuffer(buffer) && buffer.length >= PDF_MAGIC.length && buffer.subarray(0, 5).equals(PDF_MAGIC);
+  return (
+    Buffer.isBuffer(buffer) &&
+    buffer.length >= PDF_MAGIC.length &&
+    buffer.subarray(0, 5).equals(PDF_MAGIC)
+  );
 }
 
 export function validateUploadedPdf(file) {
   if (!file) {
     throw new AppError(400, 'VALIDATION_ERROR', 'Application validation failed.', {
-      cv: 'CV PDF file is required.'
+      cv: 'CV PDF file is required.',
     });
   }
   if (file.size > env.maxCvBytes) {
     throw new AppError(413, 'VALIDATION_ERROR', 'Application validation failed.', {
-      cv: 'CV file must not exceed 5 MB.'
+      cv: 'CV file must not exceed 5 MB.',
     });
   }
   if (!isPdfBuffer(file.buffer)) {
     throw new AppError(400, 'VALIDATION_ERROR', 'Application validation failed.', {
-      cv: 'CV must be a valid PDF file.'
+      cv: 'CV must be a valid PDF file.',
     });
   }
 }

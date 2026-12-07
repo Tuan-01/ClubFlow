@@ -7,13 +7,11 @@ export function timeToMinutes(hhmm) {
 }
 
 export function isValidTime(hhmm) {
-  return typeof hhmm === 'string' &&
-    /^([01]\d|2[0-3]):[0-5]\d$/.test(hhmm);
+  return typeof hhmm === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(hhmm);
 }
 
 export function slotsOverlap(startA, endA, startB, endB) {
-  return timeToMinutes(startA) < timeToMinutes(endB) &&
-    timeToMinutes(startB) < timeToMinutes(endA);
+  return timeToMinutes(startA) < timeToMinutes(endB) && timeToMinutes(startB) < timeToMinutes(endA);
 }
 
 export function generateTimeSlots(windowStart, windowEnd, duration) {
@@ -27,7 +25,7 @@ export function generateTimeSlots(windowStart, windowEnd, duration) {
 
     slots.push({
       startTime: `${String(Math.floor(current / 60)).padStart(2, '0')}:${String(current % 60).padStart(2, '0')}`,
-      endTime: `${String(Math.floor(slotEnd / 60)).padStart(2, '0')}:${String(slotEnd % 60).padStart(2, '0')}`
+      endTime: `${String(Math.floor(slotEnd / 60)).padStart(2, '0')}:${String(slotEnd % 60).padStart(2, '0')}`,
     });
   }
 
@@ -41,6 +39,5 @@ export function isValidSlotDuration(duration) {
 export function isAvailable(availabilitySlots, startTime, endTime) {
   const targetSlot = `${startTime}-${endTime}`;
 
-  return Array.isArray(availabilitySlots) &&
-    availabilitySlots.includes(targetSlot);
+  return Array.isArray(availabilitySlots) && availabilitySlots.includes(targetSlot);
 }

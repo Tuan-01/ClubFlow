@@ -12,17 +12,94 @@ export const SEED_A01_INTERNAL_NOTE =
   'Strong campus storytelling sample; verify Tuesday morning availability.';
 
 const SEED_USERS = [
-  { id: 'u-exec', name: 'Lê Minh Khôi', email: 'exec@clubflow.test', password: 'exec-demo', role: 'executive', studentId: null },
-  { id: 'u-studenta', name: 'Nguyễn Minh Anh', email: 'studenta@clubflow.test', password: 'studenta-demo', role: 'applicant', studentId: 'S20241001' },
-  { id: 'u-studentb', name: 'Lê Thu Hà', email: 'studentb@clubflow.test', password: 'studentb-demo', role: 'applicant', studentId: 'S20241002' },
-  { id: 'u-studentc', name: 'Phạm Quốc Bảo', email: 'studentc@clubflow.test', password: 'studentc-demo', role: 'applicant', studentId: 'S20241003' },
-  { id: 'u-studentd', name: 'Đỗ Đức Thắng', email: 'studentd@clubflow.test', password: 'studentd-demo', role: 'applicant', studentId: 'S20241004' },
-  { id: 'u-studente', name: 'Vũ Mai Linh', email: 'studente@clubflow.test', password: 'studente-demo', role: 'applicant', studentId: 'S20241005' },
-  { id: 'u-studentf', name: 'Bùi Quang Huy', email: 'studentf@clubflow.test', password: 'studentf-demo', role: 'applicant', studentId: 'S20241006' },
-  { id: 'u-studentg', name: 'Ngô Khánh Vy', email: 'studentg@clubflow.test', password: 'studentg-demo', role: 'applicant', studentId: 'S20241007' },
-  { id: 'u-int-content', name: 'Trần Gia Huy', email: 'int-content@clubflow.test', password: 'int-content-demo', role: 'interviewer', studentId: null },
-  { id: 'u-int-comms', name: 'Hoàng Thảo Vy', email: 'int-comms@clubflow.test', password: 'int-comms-demo', role: 'interviewer', studentId: null },
-  { id: 'u-int-ops', name: 'Phạm Minh Đức', email: 'int-ops@clubflow.test', password: 'int-ops-demo', role: 'interviewer', studentId: null }
+  {
+    id: 'u-exec',
+    name: 'Lê Minh Khôi',
+    email: 'exec@clubflow.test',
+    password: 'exec-demo',
+    role: 'executive',
+    studentId: null,
+  },
+  {
+    id: 'u-studenta',
+    name: 'Nguyễn Minh Anh',
+    email: 'studenta@clubflow.test',
+    password: 'studenta-demo',
+    role: 'applicant',
+    studentId: 'S20241001',
+  },
+  {
+    id: 'u-studentb',
+    name: 'Lê Thu Hà',
+    email: 'studentb@clubflow.test',
+    password: 'studentb-demo',
+    role: 'applicant',
+    studentId: 'S20241002',
+  },
+  {
+    id: 'u-studentc',
+    name: 'Phạm Quốc Bảo',
+    email: 'studentc@clubflow.test',
+    password: 'studentc-demo',
+    role: 'applicant',
+    studentId: 'S20241003',
+  },
+  {
+    id: 'u-studentd',
+    name: 'Đỗ Đức Thắng',
+    email: 'studentd@clubflow.test',
+    password: 'studentd-demo',
+    role: 'applicant',
+    studentId: 'S20241004',
+  },
+  {
+    id: 'u-studente',
+    name: 'Vũ Mai Linh',
+    email: 'studente@clubflow.test',
+    password: 'studente-demo',
+    role: 'applicant',
+    studentId: 'S20241005',
+  },
+  {
+    id: 'u-studentf',
+    name: 'Bùi Quang Huy',
+    email: 'studentf@clubflow.test',
+    password: 'studentf-demo',
+    role: 'applicant',
+    studentId: 'S20241006',
+  },
+  {
+    id: 'u-studentg',
+    name: 'Ngô Khánh Vy',
+    email: 'studentg@clubflow.test',
+    password: 'studentg-demo',
+    role: 'applicant',
+    studentId: 'S20241007',
+  },
+  {
+    id: 'u-int-content',
+    name: 'Trần Gia Huy',
+    email: 'int-content@clubflow.test',
+    password: 'int-content-demo',
+    role: 'interviewer',
+    studentId: null,
+  },
+  {
+    id: 'u-int-comms',
+    name: 'Hoàng Thảo Vy',
+    email: 'int-comms@clubflow.test',
+    password: 'int-comms-demo',
+    role: 'interviewer',
+    studentId: null,
+  },
+  {
+    id: 'u-int-ops',
+    name: 'Phạm Minh Đức',
+    email: 'int-ops@clubflow.test',
+    password: 'int-ops-demo',
+    role: 'interviewer',
+    studentId: null,
+  },
 ];
 
 const SEED_CAMPAIGN = {
@@ -38,7 +115,7 @@ const SEED_CAMPAIGN = {
     'Submit one application per position with a PDF CV (max 5 MB), a motivation statement (max 300 words), and your interview slot availability.',
   status: 'published',
   draftSavedAt: '2026-11-10T08:00:00.000Z',
-  publishedAt: '2026-11-10T08:30:00.000Z'
+  publishedAt: '2026-11-10T08:30:00.000Z',
 };
 
 const SEED_POSITIONS = [
@@ -49,7 +126,7 @@ const SEED_POSITIONS = [
     quota: 3,
     description: 'Write engaging social media posts, press copy, and campaign narratives.',
     requirements: 'Strong copywriting skills and familiarity with student communication channels.',
-    sortOrder: 0
+    sortOrder: 0,
   },
   {
     id: 'pos-comms',
@@ -58,7 +135,7 @@ const SEED_POSITIONS = [
     quota: 2,
     description: 'Coordinate external outreach, partner messaging, and event PR.',
     requirements: 'Clear verbal communication and stakeholder coordination skills.',
-    sortOrder: 1
+    sortOrder: 1,
   },
   {
     id: 'pos-design',
@@ -67,7 +144,7 @@ const SEED_POSITIONS = [
     quota: 2,
     description: 'Produce event posters, stage visuals, and digital flyers.',
     requirements: 'Proficiency in Figma or Adobe Creative Suite and basic visual design portfolio.',
-    sortOrder: 2
+    sortOrder: 2,
   },
   {
     id: 'pos-events',
@@ -76,14 +153,14 @@ const SEED_POSITIONS = [
     quota: 5,
     description: 'Support on-ground logistics, venue booking coordination, and stage management.',
     requirements: 'Teamwork, problem-solving under pressure, and event coordination experience.',
-    sortOrder: 3
-  }
+    sortOrder: 3,
+  },
 ];
 
 const SEED_ROOMS = [
   { id: 'room-a', name: 'Room A (Media Lab)', location: 'Building B, 201', sortOrder: 0 },
   { id: 'room-b', name: 'Room B (Seminar 302)', location: 'Building B, 302', sortOrder: 1 },
-  { id: 'room-c', name: 'Room C (Design Studio)', location: 'Building C, 105', sortOrder: 2 }
+  { id: 'room-c', name: 'Room C (Design Studio)', location: 'Building C, 105', sortOrder: 2 },
 ];
 
 const SEED_SLOTS = [
@@ -95,25 +172,42 @@ const SEED_SLOTS = [
   '10:40-11:00',
   '11:00-11:20',
   '11:20-11:40',
-  '11:40-12:00'
+  '11:40-12:00',
 ];
 
 const SEED_INTERVIEWERS = [
   {
     userId: 'u-int-content',
     positionIds: ['pos-content', 'pos-design'],
-    availableSlots: ['09:00-09:20', '09:20-09:40', '09:40-10:00', '10:00-10:20', '10:20-10:40', '10:40-11:00', '11:00-11:20', '11:20-11:40', '11:40-12:00']
+    availableSlots: [
+      '09:00-09:20',
+      '09:20-09:40',
+      '09:40-10:00',
+      '10:00-10:20',
+      '10:20-10:40',
+      '10:40-11:00',
+      '11:00-11:20',
+      '11:20-11:40',
+      '11:40-12:00',
+    ],
   },
   {
     userId: 'u-int-comms',
     positionIds: ['pos-comms', 'pos-events'],
-    availableSlots: ['09:00-09:20', '09:20-09:40', '09:40-10:00', '10:00-10:20', '10:20-10:40', '10:40-11:00']
+    availableSlots: [
+      '09:00-09:20',
+      '09:20-09:40',
+      '09:40-10:00',
+      '10:00-10:20',
+      '10:20-10:40',
+      '10:40-11:00',
+    ],
   },
   {
     userId: 'u-int-ops',
     positionIds: ['pos-events'],
-    availableSlots: ['09:00-09:20', '09:20-09:40', '09:40-10:00', '10:00-10:20', '10:20-10:40']
-  }
+    availableSlots: ['09:00-09:20', '09:20-09:40', '09:40-10:00', '10:00-10:20', '10:20-10:40'],
+  },
 ];
 
 const SEED_APPLICATIONS = [
@@ -138,7 +232,7 @@ const SEED_APPLICATIONS = [
     cvFileSizeBytes: 1433600,
     submittedAt: '2026-11-11T09:00:00.000Z',
     screeningStatus: 'submitted',
-    internalNote: SEED_A01_INTERNAL_NOTE
+    internalNote: SEED_A01_INTERNAL_NOTE,
   },
   {
     id: 'A02',
@@ -161,7 +255,7 @@ const SEED_APPLICATIONS = [
     cvFileSizeBytes: 1433600,
     submittedAt: '2026-11-11T09:30:00.000Z',
     screeningStatus: 'submitted',
-    internalNote: ''
+    internalNote: '',
   },
   {
     id: 'A03',
@@ -184,7 +278,7 @@ const SEED_APPLICATIONS = [
     cvFileSizeBytes: 980480,
     submittedAt: '2026-11-12T10:15:00.000Z',
     screeningStatus: 'shortlisted',
-    internalNote: 'Strong copywriting sample from faculty newsletter.'
+    internalNote: 'Strong copywriting sample from faculty newsletter.',
   },
   {
     id: 'A04',
@@ -207,7 +301,7 @@ const SEED_APPLICATIONS = [
     cvFileSizeBytes: 2150400,
     submittedAt: '2026-11-12T14:20:00.000Z',
     screeningStatus: 'shortlisted',
-    internalNote: 'Great Figma portfolio.'
+    internalNote: 'Great Figma portfolio.',
   },
   {
     id: 'A05',
@@ -230,7 +324,7 @@ const SEED_APPLICATIONS = [
     cvFileSizeBytes: 768000,
     submittedAt: '2026-11-13T11:00:00.000Z',
     screeningStatus: 'shortlisted',
-    internalNote: 'Organized orientation week booths.'
+    internalNote: 'Organized orientation week booths.',
   },
   {
     id: 'A06',
@@ -253,7 +347,7 @@ const SEED_APPLICATIONS = [
     cvFileSizeBytes: 1126400,
     submittedAt: '2026-11-14T15:45:00.000Z',
     screeningStatus: 'shortlisted',
-    internalNote: 'Well prepared for logistics coordination.'
+    internalNote: 'Well prepared for logistics coordination.',
   },
   {
     id: 'A07',
@@ -275,7 +369,7 @@ const SEED_APPLICATIONS = [
     cvFileSizeBytes: 614400,
     submittedAt: '2026-11-15T08:40:00.000Z',
     screeningStatus: 'submitted',
-    internalNote: ''
+    internalNote: '',
   },
   {
     id: 'A08',
@@ -297,8 +391,8 @@ const SEED_APPLICATIONS = [
     cvFileSizeBytes: 842000,
     submittedAt: '2026-11-15T16:10:00.000Z',
     screeningStatus: 'rejected',
-    internalNote: 'Missing visual portfolio samples.'
-  }
+    internalNote: 'Missing visual portfolio samples.',
+  },
 ];
 
 function buildMinimalPdf(label) {
@@ -318,7 +412,9 @@ async function seedUploadFiles() {
   await fs.mkdir(env.uploadDir, { recursive: true });
   const existing = await fs.readdir(env.uploadDir);
   await Promise.all(
-    existing.map((entry) => fs.rm(path.join(env.uploadDir, entry), { recursive: true, force: true }))
+    existing.map((entry) =>
+      fs.rm(path.join(env.uploadDir, entry), { recursive: true, force: true })
+    )
   );
 
   for (const app of SEED_APPLICATIONS) {
@@ -335,7 +431,7 @@ export async function seedDatabase() {
   const hashedUsers = await Promise.all(
     SEED_USERS.map(async (user) => ({
       ...user,
-      passwordHash: await bcrypt.hash(user.password, 10)
+      passwordHash: await bcrypt.hash(user.password, 10),
     }))
   );
 
@@ -380,7 +476,7 @@ export async function seedDatabase() {
         SEED_CAMPAIGN.instructions,
         SEED_CAMPAIGN.status,
         SEED_CAMPAIGN.draftSavedAt,
-        SEED_CAMPAIGN.publishedAt
+        SEED_CAMPAIGN.publishedAt,
       ]
     );
 
@@ -388,7 +484,16 @@ export async function seedDatabase() {
       await client.query(
         `INSERT INTO positions (id, campaign_id, department, title, quota, description, requirements, sort_order)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-        [pos.id, SEED_CAMPAIGN.id, pos.department, pos.title, pos.quota, pos.description, pos.requirements, pos.sortOrder]
+        [
+          pos.id,
+          SEED_CAMPAIGN.id,
+          pos.department,
+          pos.title,
+          pos.quota,
+          pos.description,
+          pos.requirements,
+          pos.sortOrder,
+        ]
       );
     }
 
@@ -406,7 +511,7 @@ export async function seedDatabase() {
         SEED_CAMPAIGN.id,
         20,
         JSON.stringify(SEED_ROOMS.map((r) => r.id)),
-        JSON.stringify(SEED_SLOTS)
+        JSON.stringify(SEED_SLOTS),
       ]
     );
 
@@ -414,7 +519,12 @@ export async function seedDatabase() {
       await client.query(
         `INSERT INTO interviewer_profiles (user_id, campaign_id, position_ids, available_slots)
          VALUES ($1, $2, $3::jsonb, $4::jsonb)`,
-        [iv.userId, SEED_CAMPAIGN.id, JSON.stringify(iv.positionIds), JSON.stringify(iv.availableSlots)]
+        [
+          iv.userId,
+          SEED_CAMPAIGN.id,
+          JSON.stringify(iv.positionIds),
+          JSON.stringify(iv.availableSlots),
+        ]
       );
     }
 
@@ -454,7 +564,7 @@ export async function seedDatabase() {
           app.cvFileSizeBytes,
           app.submittedAt,
           app.screeningStatus,
-          app.internalNote
+          app.internalNote,
         ]
       );
     }

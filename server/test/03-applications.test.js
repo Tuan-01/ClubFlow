@@ -70,7 +70,9 @@ function assertStandardError(body, expectedCode) {
   assert.equal(typeof body.error.message, 'string');
   assert.ok(body.error.message.length > 0);
   assert.ok(
-    body.error.fields !== null && typeof body.error.fields === 'object' && !Array.isArray(body.error.fields),
+    body.error.fields !== null &&
+      typeof body.error.fields === 'object' &&
+      !Array.isArray(body.error.fields),
     'error.fields must be a plain object'
   );
   assert.equal(body.stack, undefined);
@@ -128,7 +130,7 @@ function buildApplicationRequest(token, options = {}) {
     motivationStatement = 'I enjoy designing event visuals and posters for student activities and want to contribute to Creative Arts this semester.',
     availabilitySlots = ['10:20-10:40', '10:40-11:00'],
     cvBuffer = buildValidPdf(),
-    cvAttachOptions = { filename: 'cv-studenta.pdf', contentType: 'application/pdf' }
+    cvAttachOptions = { filename: 'cv-studenta.pdf', contentType: 'application/pdf' },
   } = options;
 
   let req = api()
@@ -195,7 +197,11 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
         assert.equal(item.interview, null);
         assert.equal(item.finalResult, 'pending');
         assert.equal(item.resultPublishedAt, null);
-        assert.equal('internalNote' in item, false, 'Applicant list must never expose internalNote');
+        assert.equal(
+          'internalNote' in item,
+          false,
+          'Applicant list must never expose internalNote'
+        );
       }
       assert.equal(
         JSON.stringify(studentRes.body).includes(SEED_A01_INTERNAL_NOTE),
@@ -221,13 +227,13 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
         uniqueApplicants: 7,
         pendingReview: 3,
         shortlisted: 4,
-        rejected: 1
+        rejected: 1,
       });
       assert.deepEqual(listRes.body?.pagination, {
         page: 1,
         pageSize: 10,
         totalItems: 8,
-        totalPages: 1
+        totalPages: 1,
       });
       assert.ok(Array.isArray(listRes.body?.applications));
       assert.equal(listRes.body.applications.length, 8);
@@ -250,7 +256,10 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
         .trim()
         .split(/\r?\n/)
         .filter((line) => line.length > 0);
-      assert.ok(csvLines.length >= 9, 'CSV export should include header row plus 8 seeded application rows');
+      assert.ok(
+        csvLines.length >= 9,
+        'CSV export should include header row plus 8 seeded application rows'
+      );
       assert.ok(exportRes.text.includes('A01'), 'CSV export should contain A01');
       assert.ok(exportRes.text.includes('A08'), 'CSV export should contain A08');
 
@@ -307,7 +316,8 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
       assert.match(String(execCvRes.headers['content-type'] || ''), /^application\/pdf\b/i);
       assert.ok(Buffer.isBuffer(execCvRes.body), 'CV download body should be binary bytes');
       assert.ok(
-        execCvRes.body.length >= PDF_MAGIC.length && execCvRes.body.subarray(0, 5).equals(PDF_MAGIC),
+        execCvRes.body.length >= PDF_MAGIC.length &&
+          execCvRes.body.subarray(0, 5).equals(PDF_MAGIC),
         'CV download must start with %PDF- magic bytes'
       );
 
@@ -350,7 +360,7 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
           'I enjoy designing event visuals and posters for student activities and want to contribute to Creative Arts this semester.',
         availabilitySlots: ['10:20-10:40', '10:40-11:00'],
         cvBuffer: pdfBuffer,
-        cvAttachOptions: { filename: 'cv-studenta.pdf', contentType: 'application/pdf' }
+        cvAttachOptions: { filename: 'cv-studenta.pdf', contentType: 'application/pdf' },
       });
 
       assert.equal(res.status, 201);
@@ -372,7 +382,11 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
       assert.equal(created.interview, null);
       assert.equal(created.finalResult, 'pending');
       assert.equal(created.resultPublishedAt, null);
-      assert.equal('internalNote' in created, false, 'POST /api/applications must not expose internalNote');
+      assert.equal(
+        'internalNote' in created,
+        false,
+        'POST /api/applications must not expose internalNote'
+      );
 
       assert.equal(await countApplicationsInDb(), countBefore + 1);
       const filesAfter = await listUploadFiles();
@@ -387,33 +401,49 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
       const overWordsRes = await buildApplicationRequest(studentAToken, {
         positionId: 'pos-design',
         motivationStatement: buildWords(301),
-        availabilitySlots: ['10:20-10:40']
+        availabilitySlots: ['10:20-10:40'],
       });
 
       assert.equal(overWordsRes.status, 400);
       assertStandardError(overWordsRes.body, 'VALIDATION_ERROR');
       assertNonEmptyFieldError(overWordsRes.body.error.fields, 'motivationStatement');
-      assert.equal(await countApplicationsInDb(), countBefore, 'Rejected >300 word application must not be saved to DB');
-      assert.deepEqual(await listUploadFiles(), filesBefore, 'Rejected >300 word application must not write any file to UPLOAD_DIR');
+      assert.equal(
+        await countApplicationsInDb(),
+        countBefore,
+        'Rejected >300 word application must not be saved to DB'
+      );
+      assert.deepEqual(
+        await listUploadFiles(),
+        filesBefore,
+        'Rejected >300 word application must not write any file to UPLOAD_DIR'
+      );
 
       // 2. Slot not belonging to the club's interview setup slots
       const invalidSlotRes = await buildApplicationRequest(studentAToken, {
         positionId: 'pos-design',
         motivationStatement: 'Valid statement under three hundred words.',
-        availabilitySlots: ['13:00-13:20']
+        availabilitySlots: ['13:00-13:20'],
       });
 
       assert.equal(invalidSlotRes.status, 400);
       assertStandardError(invalidSlotRes.body, 'VALIDATION_ERROR');
       assertNonEmptyFieldErrorMatching(invalidSlotRes.body.error.fields, 'availabilitySlots');
-      assert.equal(await countApplicationsInDb(), countBefore, 'Rejected invalid-slot application must not be saved to DB');
-      assert.deepEqual(await listUploadFiles(), filesBefore, 'Rejected invalid-slot application must not write any file to UPLOAD_DIR');
+      assert.equal(
+        await countApplicationsInDb(),
+        countBefore,
+        'Rejected invalid-slot application must not be saved to DB'
+      );
+      assert.deepEqual(
+        await listUploadFiles(),
+        filesBefore,
+        'Rejected invalid-slot application must not write any file to UPLOAD_DIR'
+      );
 
       // 3. Control request: valid boundary submission (exactly 300 words, valid club slot) succeeds with 201
       const validBoundaryRes = await buildApplicationRequest(studentAToken, {
         positionId: 'pos-design',
         motivationStatement: buildWords(300),
-        availabilitySlots: ['10:20-10:40']
+        availabilitySlots: ['10:20-10:40'],
       });
 
       assert.equal(validBoundaryRes.status, 201);
@@ -425,7 +455,7 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
       // Control request while campaign is open -> 201
       const openRes = await buildApplicationRequest(studentAToken, {
         positionId: 'pos-design',
-        availabilitySlots: ['10:20-10:40']
+        availabilitySlots: ['10:20-10:40'],
       });
       assert.equal(openRes.status, 201);
 
@@ -443,7 +473,7 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
       // Attempt submission for another open position after close -> 409 CAMPAIGN_CLOSED
       const closedAttemptRes = await buildApplicationRequest(studentAToken, {
         positionId: 'pos-events',
-        availabilitySlots: ['09:00-09:20']
+        availabilitySlots: ['09:00-09:20'],
       });
 
       assert.equal(closedAttemptRes.status, 409);
@@ -469,7 +499,7 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
       const oversizeRes = await buildApplicationRequest(studentAToken, {
         positionId: 'pos-design',
         cvBuffer: buildOversizePdf(),
-        cvAttachOptions: { filename: 'oversize-cv.pdf', contentType: 'application/pdf' }
+        cvAttachOptions: { filename: 'oversize-cv.pdf', contentType: 'application/pdf' },
       });
 
       assert.ok(
@@ -478,12 +508,20 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
       );
       assertStandardError(oversizeRes.body, 'VALIDATION_ERROR');
       assertNonEmptyFieldError(oversizeRes.body.error.fields, 'cv');
-      assert.equal(await countApplicationsInDb(), countBefore, 'Oversize CV must not be saved to DB');
-      assert.deepEqual(await listUploadFiles(), filesBefore, 'Oversize CV must not be saved to UPLOAD_DIR');
+      assert.equal(
+        await countApplicationsInDb(),
+        countBefore,
+        'Oversize CV must not be saved to DB'
+      );
+      assert.deepEqual(
+        await listUploadFiles(),
+        filesBefore,
+        'Oversize CV must not be saved to UPLOAD_DIR'
+      );
 
       // Control request: normal PDF succeeds
       const validRes = await buildApplicationRequest(studentAToken, {
-        positionId: 'pos-design'
+        positionId: 'pos-design',
       });
       assert.equal(validRes.status, 201);
     });
@@ -499,18 +537,26 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
       const fakeRes = await buildApplicationRequest(studentAToken, {
         positionId: 'pos-design',
         cvBuffer: fakePdfHtml,
-        cvAttachOptions: { filename: 'cv.pdf', contentType: 'application/pdf' }
+        cvAttachOptions: { filename: 'cv.pdf', contentType: 'application/pdf' },
       });
 
       assert.equal(fakeRes.status, 400);
       assertStandardError(fakeRes.body, 'VALIDATION_ERROR');
       assertNonEmptyFieldError(fakeRes.body.error.fields, 'cv');
-      assert.equal(await countApplicationsInDb(), countBefore, 'Fake HTML CV must not be saved to DB');
-      assert.deepEqual(await listUploadFiles(), filesBefore, 'Fake HTML CV must not be saved to UPLOAD_DIR');
+      assert.equal(
+        await countApplicationsInDb(),
+        countBefore,
+        'Fake HTML CV must not be saved to DB'
+      );
+      assert.deepEqual(
+        await listUploadFiles(),
+        filesBefore,
+        'Fake HTML CV must not be saved to UPLOAD_DIR'
+      );
 
       // Control request: valid PDF succeeds
       const validRes = await buildApplicationRequest(studentAToken, {
-        positionId: 'pos-design'
+        positionId: 'pos-design',
       });
       assert.equal(validRes.status, 201);
     });
@@ -525,7 +571,7 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
       const res = await buildApplicationRequest(studentAToken, {
         positionId: 'pos-design',
         cvBuffer: validPdf,
-        cvAttachOptions: { filepath: '../../index.js', contentType: 'application/pdf' }
+        cvAttachOptions: { filepath: '../../index.js', contentType: 'application/pdf' },
       });
 
       assert.equal(res.status, 201);
@@ -535,14 +581,22 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
 
       const filesAfter = await listUploadFiles();
       const addedFiles = filesAfter.filter((name) => !filesBefore.includes(name));
-      assert.equal(addedFiles.length, 1, 'Exactly one uploaded file should be written to UPLOAD_DIR');
+      assert.equal(
+        addedFiles.length,
+        1,
+        'Exactly one uploaded file should be written to UPLOAD_DIR'
+      );
 
       const storedFilename = addedFiles[0];
       assert.notEqual(storedFilename, 'index.js', 'Uploaded file must not reuse attacker filename');
       assert.equal(storedFilename.includes('..'), false);
       assert.equal(storedFilename.includes('/'), false);
       assert.equal(storedFilename.includes('\\'), false);
-      assert.match(storedFilename, /^[0-9a-f-]{16,}\.pdf$/i, 'Stored filename must be a randomized .pdf key');
+      assert.match(
+        storedFilename,
+        /^[0-9a-f-]{16,}\.pdf$/i,
+        'Stored filename must be a randomized .pdf key'
+      );
 
       const storedPath = path.resolve(env.uploadDir, storedFilename);
       assert.ok(
@@ -560,7 +614,9 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
         );
       }
 
-      const { rows } = await pool.query('SELECT cv_storage_key FROM applications WHERE id = $1', [createdId]);
+      const { rows } = await pool.query('SELECT cv_storage_key FROM applications WHERE id = $1', [
+        createdId,
+      ]);
       assert.equal(rows.length, 1);
       assert.equal(rows[0].cv_storage_key, storedFilename);
 
@@ -596,7 +652,7 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
       const dupRes = await buildApplicationRequest(studentAToken, {
         positionId: 'pos-content',
         motivationStatement: 'Applying again for Content Team Specialist.',
-        availabilitySlots: ['09:00-09:20']
+        availabilitySlots: ['09:00-09:20'],
       });
 
       assert.equal(dupRes.status, 409);
@@ -621,7 +677,7 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
       const otherPosRes = await buildApplicationRequest(studentAToken, {
         positionId: 'pos-design',
         motivationStatement: 'Applying for Design & Media Specialist in the same campaign.',
-        availabilitySlots: ['10:20-10:40']
+        availabilitySlots: ['10:20-10:40'],
       });
 
       assert.equal(otherPosRes.status, 201);
@@ -645,10 +701,11 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
         .get('/api/applications/mine')
         .set('Authorization', `Bearer ${studentAToken}`);
       assert.equal(mineRes.status, 200);
-      assert.deepEqual(
-        mineRes.body.applications.map((item) => item.id).sort(),
-        ['A01', 'A02', 'A09']
-      );
+      assert.deepEqual(mineRes.body.applications.map((item) => item.id).sort(), [
+        'A01',
+        'A02',
+        'A09',
+      ]);
     });
   });
 
@@ -667,7 +724,7 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
         uniqueApplicants: 7,
         pendingReview: 2,
         shortlisted: 5,
-        rejected: 1
+        rejected: 1,
       });
 
       const a02AfterShortlist = await api()
@@ -689,7 +746,7 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
         uniqueApplicants: 7,
         pendingReview: 2,
         shortlisted: 4,
-        rejected: 2
+        rejected: 2,
       });
 
       const a02AfterReject = await api()
@@ -811,7 +868,7 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
       for (const param of filterParams) {
         const queries = [
           ...stringPayloads.map((val) => `${param}=${encodeURIComponent(val)}`),
-          `${param}[$ne]=null`
+          `${param}[$ne]=null`,
         ];
 
         for (const qs of queries) {
@@ -839,7 +896,11 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
             .get(`/api/applications/export?${qs}`)
             .set('Authorization', `Bearer ${execToken}`);
 
-          assert.notEqual(exportRes.status, 500, `GET /api/applications/export?${qs} must never return 500`);
+          assert.notEqual(
+            exportRes.status,
+            500,
+            `GET /api/applications/export?${qs} must never return 500`
+          );
           assert.ok(
             exportRes.status === 200 || exportRes.status === 400,
             `Expected 200 or 400 for /api/applications/export?${qs}, got ${exportRes.status}`
@@ -847,7 +908,10 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
           if (exportRes.status === 400) {
             assertStandardError(exportRes.body, 'VALIDATION_ERROR');
           } else {
-            assert.match(String(exportRes.headers['content-type'] || ''), /^text\/csv;\s*charset=utf-8$/i);
+            assert.match(
+              String(exportRes.headers['content-type'] || ''),
+              /^text\/csv;\s*charset=utf-8$/i
+            );
             const csvLines = String(exportRes.text || '')
               .trim()
               .split(/\r?\n/)
@@ -865,7 +929,7 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
       for (const param of sortParams) {
         const queries = [
           ...stringPayloads.map((val) => `${param}=${encodeURIComponent(val)}`),
-          `${param}[$ne]=null`
+          `${param}[$ne]=null`,
         ];
 
         for (const qs of queries) {
@@ -889,7 +953,11 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
             .get(`/api/applications/export?${qs}`)
             .set('Authorization', `Bearer ${execToken}`);
 
-          assert.notEqual(exportRes.status, 500, `GET /api/applications/export?${qs} must never return 500`);
+          assert.notEqual(
+            exportRes.status,
+            500,
+            `GET /api/applications/export?${qs} must never return 500`
+          );
           assert.ok(
             exportRes.status === 200 || exportRes.status === 400,
             `Expected 200 or 400 for /api/applications/export?${qs}, got ${exportRes.status}`
@@ -897,7 +965,10 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
           if (exportRes.status === 400) {
             assertStandardError(exportRes.body, 'VALIDATION_ERROR');
           } else {
-            assert.match(String(exportRes.headers['content-type'] || ''), /^text\/csv;\s*charset=utf-8$/i);
+            assert.match(
+              String(exportRes.headers['content-type'] || ''),
+              /^text\/csv;\s*charset=utf-8$/i
+            );
           }
         }
       }
@@ -928,12 +999,19 @@ describe('03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R
         .get('/api/applications/export?status=shortlisted&sortBy=applicantName&sortOrder=asc')
         .set('Authorization', `Bearer ${execToken}`);
       assert.equal(validExportRes.status, 200);
-      assert.match(String(validExportRes.headers['content-type'] || ''), /^text\/csv;\s*charset=utf-8$/i);
+      assert.match(
+        String(validExportRes.headers['content-type'] || ''),
+        /^text\/csv;\s*charset=utf-8$/i
+      );
       const exportLines = String(validExportRes.text || '')
         .trim()
         .split(/\r?\n/)
         .filter((line) => line.length > 0);
-      assert.equal(exportLines.length, 5, 'Filtered CSV export should have 1 header + 4 shortlisted rows');
+      assert.equal(
+        exportLines.length,
+        5,
+        'Filtered CSV export should have 1 header + 4 shortlisted rows'
+      );
       assert.equal(validExportRes.text.includes('A01'), false);
 
       const loginCheckRes = await api()

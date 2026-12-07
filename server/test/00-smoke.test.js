@@ -2,7 +2,8 @@ import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-smoke-secret';
-process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/clubflow';
+process.env.DATABASE_URL =
+  process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/clubflow';
 
 const { api, closeDb } = await import('./helpers.js');
 
@@ -30,9 +31,7 @@ describe('Server architecture smoke checks', () => {
   });
 
   it('Unknown Origin header does not receive wildcard or reflected CORS header', async () => {
-    const res = await api()
-      .get('/api/health')
-      .set('Origin', 'http://attacker.example');
+    const res = await api().get('/api/health').set('Origin', 'http://attacker.example');
     assert.equal(res.status, 200);
     assert.notEqual(res.headers['access-control-allow-origin'], '*');
     assert.notEqual(res.headers['access-control-allow-origin'], 'http://attacker.example');

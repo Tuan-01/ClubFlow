@@ -8,7 +8,7 @@ import {
   generateTimeSlots,
   isAvailable,
   isValidSlotDuration,
-  slotsOverlap
+  slotsOverlap,
 } from '../utils/scheduleEngine.js';
 
 function csvEscape(value) {
@@ -29,8 +29,10 @@ function buildConflictsList(assignments) {
       const b = assignments[j];
 
       if (
-        !a.startTime || !a.endTime ||
-        !b.startTime || !b.endTime ||
+        !a.startTime ||
+        !a.endTime ||
+        !b.startTime ||
+        !b.endTime ||
         !slotsOverlap(a.startTime, a.endTime, b.startTime, b.endTime)
       ) {
         continue;
@@ -49,7 +51,7 @@ function buildConflictsList(assignments) {
             entityName: a.applicantName,
             timeSlot,
             assignmentIds: pairIds,
-            message: `Applicant ${a.applicantName} has overlapping interviews (${pairApps.join(' and ')}) at ${timeSlot}.`
+            message: `Applicant ${a.applicantName} has overlapping interviews (${pairApps.join(' and ')}) at ${timeSlot}.`,
           });
         }
       }
@@ -64,7 +66,7 @@ function buildConflictsList(assignments) {
             entityName: name,
             timeSlot,
             assignmentIds: pairIds,
-            message: `Interviewer ${name} has overlapping interviews (${pairApps.join(' and ')}) at ${timeSlot}.`
+            message: `Interviewer ${name} has overlapping interviews (${pairApps.join(' and ')}) at ${timeSlot}.`,
           });
         }
       }
@@ -79,7 +81,7 @@ function buildConflictsList(assignments) {
             entityName: name,
             timeSlot,
             assignmentIds: pairIds,
-            message: `Room ${name} is double-booked (${pairApps.join(' and ')}) at ${timeSlot}.`
+            message: `Room ${name} is double-booked (${pairApps.join(' and ')}) at ${timeSlot}.`,
           });
         }
       }
@@ -88,7 +90,6 @@ function buildConflictsList(assignments) {
 
   return conflicts;
 }
-
 
 export async function getSchedule() {
   const { rows } = await pool.query(
@@ -108,7 +109,7 @@ export async function getSchedule() {
     date: schedule.interview_date,
     windowStart: schedule.window_start,
     windowEnd: schedule.window_end,
-    slotDurationMinutes: schedule.slot_duration_minutes
+    slotDurationMinutes: schedule.slot_duration_minutes,
   };
 
   const { rows: applicationRows } = await pool.query(
@@ -169,7 +170,7 @@ export async function getSchedule() {
     roomName: row.room_name,
     status: row.status,
     reason: row.reason ? row.reason : null,
-    conflictWith: Array.isArray(row.conflict_with) ? row.conflict_with : []
+    conflictWith: Array.isArray(row.conflict_with) ? row.conflict_with : [],
   }));
 
   const proposedCount = assignments.filter((item) => item.status === 'proposed').length;
@@ -182,7 +183,7 @@ export async function getSchedule() {
     scheduledCount,
     proposedCount,
     unassignedCount,
-    conflictCount
+    conflictCount,
   };
 
   const conflicts = buildConflictsList(assignments);
@@ -197,17 +198,12 @@ export async function getSchedule() {
       parameters,
       summary,
       conflicts,
-      assignments
-    }
+      assignments,
+    },
   };
 }
 
-export async function generateSchedule({
-  date,
-  windowStart,
-  windowEnd,
-  slotDurationMinutes
-} = {}) {
+export async function generateSchedule({ date, windowStart, windowEnd, slotDurationMinutes } = {}) {
   // 1. Validate input per field.
   const fields = {};
   const hhmmRe = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -227,7 +223,11 @@ export async function generateSchedule({
 
   if (typeof windowEnd !== 'string' || !hhmmRe.test(windowEnd)) {
     fields.windowEnd = 'Window end time must use HH:MM format.';
-  } else if (typeof windowStart === 'string' && hhmmRe.test(windowStart) && windowEnd <= windowStart) {
+  } else if (
+    typeof windowStart === 'string' &&
+    hhmmRe.test(windowStart) &&
+    windowEnd <= windowStart
+  ) {
     fields.windowEnd = 'Window end time must be after start time.';
   }
 
@@ -235,17 +235,15 @@ export async function generateSchedule({
     fields.slotDurationMinutes = 'Slot duration must be 15, 20, or 30 minutes.';
   }
 
-  if (Object.keys(fields).length === 0 && !generateTimeSlots(windowStart, windowEnd, slotDurationMinutes).length) {
+  if (
+    Object.keys(fields).length === 0 &&
+    !generateTimeSlots(windowStart, windowEnd, slotDurationMinutes).length
+  ) {
     fields.windowEnd = 'Window must be long enough to fit at least one interview slot.';
   }
 
   if (Object.keys(fields).length > 0) {
-    throw new AppError(
-      400,
-      'VALIDATION_ERROR',
-      'Invalid schedule generation parameters.',
-      fields
-    );
+    throw new AppError(400, 'VALIDATION_ERROR', 'Invalid schedule generation parameters.', fields);
   }
 
   // 2. Check the current schedule.
@@ -263,11 +261,7 @@ export async function generateSchedule({
   }
 
   if (schedule.status === 'confirmed') {
-    throw new AppError(
-      409,
-      'SCHEDULE_CONFIRMED',
-      'The confirmed schedule cannot be changed.'
-    );
+    throw new AppError(409, 'SCHEDULE_CONFIRMED', 'The confirmed schedule cannot be changed.');
   }
 
   // 3. Get shortlisted applications.
@@ -327,15 +321,9 @@ export async function generateSchedule({
     [setup.selected_room_ids]
   );
 
-    // 7. Generate possible time slots.
-  const timeSlots = generateTimeSlots(
-    windowStart,
-    windowEnd,
-    slotDurationMinutes
-  ).filter((slot) =>
-    setup.available_slots.includes(
-      `${slot.startTime}-${slot.endTime}`
-    )
+  // 7. Generate possible time slots.
+  const timeSlots = generateTimeSlots(windowStart, windowEnd, slotDurationMinutes).filter((slot) =>
+    setup.available_slots.includes(`${slot.startTime}-${slot.endTime}`)
   );
 
   // 8. Prepare assignment lists.
@@ -346,12 +334,9 @@ export async function generateSchedule({
   const occupiedInterviewers = [];
   const occupiedRooms = [];
 
-  
   // 9. Assign each shortlisted application.
   const sortedApplications = [...applications].sort(
-    (a, b) =>
-      a.availability_slots.length - b.availability_slots.length ||
-      a.id.localeCompare(b.id)
+    (a, b) => a.availability_slots.length - b.availability_slots.length || a.id.localeCompare(b.id)
   );
 
   for (const application of sortedApplications) {
@@ -363,56 +348,36 @@ export async function generateSchedule({
     let reason = 'No suitable time slot is available.';
 
     for (const slot of timeSlots) {
-      if (!isAvailable(
-        application.availability_slots,
-        slot.startTime,
-        slot.endTime
-      )) {
+      if (!isAvailable(application.availability_slots, slot.startTime, slot.endTime)) {
         continue;
       }
 
-      const applicantBusy = occupiedApplicants.some((item) =>
-        item.applicantId === application.applicant_id &&
-        slotsOverlap(
-          item.startTime,
-          item.endTime,
-          slot.startTime,
-          slot.endTime
-        )
+      const applicantBusy = occupiedApplicants.some(
+        (item) =>
+          item.applicantId === application.applicant_id &&
+          slotsOverlap(item.startTime, item.endTime, slot.startTime, slot.endTime)
       );
 
       if (applicantBusy) continue;
 
       for (const interviewer of eligibleInterviewers) {
-        if (!isAvailable(
-          interviewer.available_slots,
-          slot.startTime,
-          slot.endTime
-        )) {
+        if (!isAvailable(interviewer.available_slots, slot.startTime, slot.endTime)) {
           continue;
         }
 
-        const interviewerBusy = occupiedInterviewers.some((item) =>
-          item.interviewerId === interviewer.user_id &&
-          slotsOverlap(
-            item.startTime,
-            item.endTime,
-            slot.startTime,
-            slot.endTime
-          )
+        const interviewerBusy = occupiedInterviewers.some(
+          (item) =>
+            item.interviewerId === interviewer.user_id &&
+            slotsOverlap(item.startTime, item.endTime, slot.startTime, slot.endTime)
         );
 
         if (interviewerBusy) continue;
 
         for (const room of rooms) {
-          const roomBusy = occupiedRooms.some((item) =>
-            item.roomId === room.id &&
-            slotsOverlap(
-              item.startTime,
-              item.endTime,
-              slot.startTime,
-              slot.endTime
-            )
+          const roomBusy = occupiedRooms.some(
+            (item) =>
+              item.roomId === room.id &&
+              slotsOverlap(item.startTime, item.endTime, slot.startTime, slot.endTime)
           );
 
           if (roomBusy) continue;
@@ -427,25 +392,25 @@ export async function generateSchedule({
             interviewerId: interviewer.user_id,
             roomId: room.id,
             status: 'proposed',
-            reason: null
+            reason: null,
           });
 
           occupiedApplicants.push({
             applicantId: application.applicant_id,
             startTime: slot.startTime,
-            endTime: slot.endTime
+            endTime: slot.endTime,
           });
 
           occupiedInterviewers.push({
             interviewerId: interviewer.user_id,
             startTime: slot.startTime,
-            endTime: slot.endTime
+            endTime: slot.endTime,
           });
 
           occupiedRooms.push({
             roomId: room.id,
             startTime: slot.startTime,
-            endTime: slot.endTime
+            endTime: slot.endTime,
           });
 
           assigned = true;
@@ -470,7 +435,7 @@ export async function generateSchedule({
         interviewerId: null,
         roomId: null,
         status: 'unassigned',
-        reason
+        reason,
       });
     }
   }
@@ -484,9 +449,8 @@ export async function generateSchedule({
     );
 
     for (const assignment of assignments) {
-      
-    await client.query(
-     `INSERT INTO schedule_assignments (
+      await client.query(
+        `INSERT INTO schedule_assignments (
         id,
         campaign_id,
         application_id,
@@ -513,10 +477,9 @@ export async function generateSchedule({
           assignment.interviewerId,
           assignment.roomId,
           assignment.status,
-          assignment.reason ?? ''
+          assignment.reason ?? '',
         ]
       );
-
     }
 
     await client.query(
@@ -529,19 +492,12 @@ export async function generateSchedule({
       window_end = $4,
       slot_duration_minutes = $5
     WHERE campaign_id = $1`,
-      [
-        DEFAULT_CAMPAIGN_ID,
-        date,
-        windowStart,
-        windowEnd,
-        slotDurationMinutes
-      ]
+      [DEFAULT_CAMPAIGN_ID, date, windowStart, windowEnd, slotDurationMinutes]
     );
   });
 
   // 11. Return the generated schedule.
   return await getSchedule();
-
 }
 
 export async function saveSchedule() {
@@ -555,19 +511,11 @@ export async function saveSchedule() {
 
   // 2. Reject saving if no schedule exists yet or already confirmed.
   if (!rows.length || rows[0].status === 'not_generated') {
-    throw new AppError(
-      409,
-      'SCHEDULE_NOT_GENERATED',
-      'Generate a schedule before saving.'
-    );
+    throw new AppError(409, 'SCHEDULE_NOT_GENERATED', 'Generate a schedule before saving.');
   }
 
   if (rows[0].status === 'confirmed') {
-    throw new AppError(
-      409,
-      'SCHEDULE_CONFIRMED',
-      'The confirmed schedule cannot be changed.'
-    );
+    throw new AppError(409, 'SCHEDULE_CONFIRMED', 'The confirmed schedule cannot be changed.');
   }
 
   // 3. Update the save timestamp.
@@ -582,8 +530,6 @@ export async function saveSchedule() {
   return await getSchedule();
 }
 
-
-
 export async function exportSchedule() {
   // 1. Check schedule status.
   const { rows } = await pool.query(
@@ -595,11 +541,7 @@ export async function exportSchedule() {
 
   // 2. Reject if schedule has not been generated.
   if (!rows.length || rows[0].status === 'not_generated') {
-    throw new AppError(
-      409,
-      'SCHEDULE_NOT_GENERATED',
-      'Generate a schedule before exporting.'
-    );
+    throw new AppError(409, 'SCHEDULE_NOT_GENERATED', 'Generate a schedule before exporting.');
   }
 
   // 3. Fetch assignments and build CSV.
@@ -638,7 +580,7 @@ export async function exportSchedule() {
     'Interviewer',
     'Room',
     'Status',
-    'Reason'
+    'Reason',
   ];
 
   const lines = [headers.map(csvEscape).join(',')];
@@ -655,7 +597,7 @@ export async function exportSchedule() {
         row.interviewerName || '',
         row.roomName || '',
         row.status,
-        row.reason || ''
+        row.reason || '',
       ]
         .map(csvEscape)
         .join(',')
@@ -665,13 +607,7 @@ export async function exportSchedule() {
   return lines.join('\n');
 }
 
-
-export async function updateAssignment(id, {
-  startTime,
-  endTime,
-  interviewerId,
-  roomId
-}) {
+export async function updateAssignment(id, { startTime, endTime, interviewerId, roomId }) {
   return await withTransaction(async (client) => {
     // 1. Find assignment.
     const { rows: assignmentRows } = await client.query(
@@ -708,11 +644,7 @@ export async function updateAssignment(id, {
     }
 
     if (schedule.status === 'confirmed') {
-      throw new AppError(
-        409,
-        'SCHEDULE_CONFIRMED',
-        'The confirmed schedule cannot be changed.'
-      );
+      throw new AppError(409, 'SCHEDULE_CONFIRMED', 'The confirmed schedule cannot be changed.');
     }
 
     // 3. Validate time and duration.
@@ -736,15 +668,12 @@ export async function updateAssignment(id, {
       throw new AppError(400, 'VALIDATION_ERROR', 'Invalid assignment fields.', fields);
     }
 
-    const duration =
-      slotsOverlap(startTime, endTime, startTime, endTime)
-        ? (
-            Number(endTime.slice(0, 2)) * 60 +
-            Number(endTime.slice(3, 5)) -
-            Number(startTime.slice(0, 2)) * 60 -
-            Number(startTime.slice(3, 5))
-          )
-        : 0;
+    const duration = slotsOverlap(startTime, endTime, startTime, endTime)
+      ? Number(endTime.slice(0, 2)) * 60 +
+        Number(endTime.slice(3, 5)) -
+        Number(startTime.slice(0, 2)) * 60 -
+        Number(startTime.slice(3, 5))
+      : 0;
 
     if (duration !== schedule.slot_duration_minutes) {
       throw new AppError(
@@ -752,7 +681,7 @@ export async function updateAssignment(id, {
         'VALIDATION_ERROR',
         'The time range must match the configured slot duration.',
         {
-          endTime: `Time slot must be exactly ${schedule.slot_duration_minutes} minutes.`
+          endTime: `Time slot must be exactly ${schedule.slot_duration_minutes} minutes.`,
         }
       );
     }
@@ -770,16 +699,13 @@ export async function updateAssignment(id, {
 
     const interviewer = interviewerRows[0];
 
-    if (
-      !interviewer ||
-      !interviewer.position_ids.includes(assignment.position_id)
-    ) {
+    if (!interviewer || !interviewer.position_ids.includes(assignment.position_id)) {
       throw new AppError(
         400,
         'VALIDATION_ERROR',
         'The interviewer is not assigned to this position.',
         {
-          interviewerId: 'Interviewer is not assigned to this position.'
+          interviewerId: 'Interviewer is not assigned to this position.',
         }
       );
     }
@@ -795,25 +721,12 @@ export async function updateAssignment(id, {
     const selectedRoomIds = setupRows[0]?.selected_room_ids ?? [];
 
     if (!selectedRoomIds.includes(roomId)) {
-      throw new AppError(
-        400,
-        'VALIDATION_ERROR',
-        'The room is not selected in interview setup.',
-        {
-          roomId: 'Room is not selected in interview setup.'
-        }
-      );
+      throw new AppError(400, 'VALIDATION_ERROR', 'The room is not selected in interview setup.', {
+        roomId: 'Room is not selected in interview setup.',
+      });
     }
 
-    // 6. Check availability.
-    const { rows: applicationRows } = await client.query(
-      `SELECT availability_slots
-       FROM applications
-       WHERE id = $1`,
-      [assignment.application_id]
-    );
-
-    // 7. Update assignment.
+    // 6. Update assignment.
     await client.query(
       `UPDATE schedule_assignments
        SET start_time = $1,
@@ -851,16 +764,17 @@ export async function updateAssignment(id, {
         const b = allAssignments[j];
 
         if (
-          !a.start_time || !a.end_time ||
-          !b.start_time || !b.end_time ||
+          !a.start_time ||
+          !a.end_time ||
+          !b.start_time ||
+          !b.end_time ||
           !slotsOverlap(a.start_time, a.end_time, b.start_time, b.end_time)
         ) {
           continue;
         }
 
         const sameApplicant = a.applicant_id === b.applicant_id;
-        const sameInterviewer =
-          a.interviewer_id && a.interviewer_id === b.interviewer_id;
+        const sameInterviewer = a.interviewer_id && a.interviewer_id === b.interviewer_id;
         const sameRoom = a.room_id && a.room_id === b.room_id;
 
         if (sameApplicant || sameInterviewer || sameRoom) {
@@ -876,13 +790,15 @@ export async function updateAssignment(id, {
     for (const current of allAssignments) {
       const conflictIds = conflictsById.get(current.id);
       const conflictApps = conflictAppsById.get(current.id);
-      const status = conflictIds.length > 0 ? 'conflict' : (
-        current.start_time ? 'proposed' : 'unassigned'
-      );
+      const status =
+        conflictIds.length > 0 ? 'conflict' : current.start_time ? 'proposed' : 'unassigned';
 
-      const reason = conflictIds.length > 0
-        ? `Conflicts with ${conflictApps.join(', ')} at ${current.start_time}-${current.end_time}.`
-        : (current.start_time ? '' : (current.reason || 'No suitable time slot is available.'));
+      const reason =
+        conflictIds.length > 0
+          ? `Conflicts with ${conflictApps.join(', ')} at ${current.start_time}-${current.end_time}.`
+          : current.start_time
+            ? ''
+            : current.reason || 'No suitable time slot is available.';
 
       await client.query(
         `UPDATE schedule_assignments
@@ -900,7 +816,6 @@ export async function updateAssignment(id, {
 
 export async function confirmSchedule() {
   await withTransaction(async (client) => {
-    
     // 1. Lock the schedule row if it exists.
     const { rows: scheduleRows } = await client.query(
       `SELECT status
@@ -913,11 +828,7 @@ export async function confirmSchedule() {
     const schedule = scheduleRows[0];
 
     if (schedule?.status === 'confirmed') {
-      throw new AppError(
-        409,
-        'SCHEDULE_CONFIRMED',
-        'The schedule has already been confirmed.'
-      );
+      throw new AppError(409, 'SCHEDULE_CONFIRMED', 'The schedule has already been confirmed.');
     }
 
     // 2. Campaign must be closed.
@@ -948,7 +859,7 @@ export async function confirmSchedule() {
 
     if (pendingRows.length > 0) {
       const applicationIds = pendingRows.map((row) => row.id);
-      
+
       throw new AppError(
         409,
         'PENDING_SCREENING',
@@ -958,13 +869,8 @@ export async function confirmSchedule() {
 
     // 4. A schedule must have been generated.
     if (!schedule || schedule.status === 'not_generated') {
-      throw new AppError(
-        409,
-        'SCHEDULE_INCOMPLETE',
-        'Generate a schedule before confirming it.'
-      );
+      throw new AppError(409, 'SCHEDULE_INCOMPLETE', 'Generate a schedule before confirming it.');
     }
-
 
     // 5. Every assignment must be proposed.
     const { rows: incompleteRows } = await client.query(
@@ -991,8 +897,8 @@ export async function confirmSchedule() {
           .join('; ');
       }
 
-      const details = incompleteRows.map((row) =>
-        `${row.application_id} (${row.status}: ${row.reason || 'No reason provided'})`
+      const details = incompleteRows.map(
+        (row) => `${row.application_id} (${row.status}: ${row.reason || 'No reason provided'})`
       );
 
       throw new AppError(
@@ -1013,10 +919,7 @@ export async function confirmSchedule() {
     );
   });
 
-  const [scheduleRes, campaignRes] = await Promise.all([
-    getSchedule(),
-    getExecutiveCampaign()
-  ]);
+  const [scheduleRes, campaignRes] = await Promise.all([getSchedule(), getExecutiveCampaign()]);
 
   return {
     schedule: scheduleRes.schedule,
@@ -1024,8 +927,7 @@ export async function confirmSchedule() {
       ...campaignRes.campaign,
       status: 'confirmed',
       applicationsOpen: false,
-      isReadOnly: true
-    }
+      isReadOnly: true,
+    },
   };
 }
-

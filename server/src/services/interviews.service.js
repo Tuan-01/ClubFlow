@@ -3,7 +3,6 @@
  */
 import { pool } from '../db/pool.js';
 import { DEFAULT_CAMPAIGN_ID } from './campaigns.service.js';
-import { randomUUID } from 'node:crypto';
 import { AppError } from '../middleware/errorHandler.js';
 
 export async function getMyInterviews(interviewerId) {
@@ -14,13 +13,12 @@ export async function getMyInterviews(interviewerId) {
     [DEFAULT_CAMPAIGN_ID]
   );
 
-  const scheduleConfirmed =
-    scheduleResult.rows[0]?.status === 'confirmed';
+  const scheduleConfirmed = scheduleResult.rows[0]?.status === 'confirmed';
 
   if (!scheduleConfirmed) {
     return {
       scheduleConfirmed: false,
-      interviews: []
+      interviews: [],
     };
   }
 
@@ -71,14 +69,14 @@ export async function getMyInterviews(interviewerId) {
           recommendation: row.assessmentRecommendation,
           score: row.assessmentScore,
           feedback: row.assessmentFeedback,
-          submittedAt: row.assessmentSubmittedAt
+          submittedAt: row.assessmentSubmittedAt,
         }
-      : null
+      : null,
   }));
 
   return {
     scheduleConfirmed: true,
-    interviews
+    interviews,
   };
 }
 
@@ -115,20 +113,12 @@ export async function submitAssessment(interviewId, interviewerId, data) {
 
   // 3. Check whether this interviewer owns the assignment.
   if (assignment.interviewer_id !== interviewerId) {
-    throw new AppError(
-      403,
-      'FORBIDDEN',
-      'You are not assigned to this interview.'
-    );
+    throw new AppError(403, 'FORBIDDEN', 'You are not assigned to this interview.');
   }
 
   // 4. Validate assessment data.
   const { recommendation, score, feedback } = data || {};
-  const validRecommendations = [
-    'recommend',
-    'conditional',
-    'not_recommend'
-  ];
+  const validRecommendations = ['recommend', 'conditional', 'not_recommend'];
 
   const fields = {};
 
@@ -140,21 +130,12 @@ export async function submitAssessment(interviewId, interviewerId, data) {
     fields.score = 'Score must be an integer between 1 and 10.';
   }
 
-  if (
-    typeof feedback !== 'string' ||
-    feedback.trim().length < 1 ||
-    feedback.trim().length > 1000
-  ) {
+  if (typeof feedback !== 'string' || feedback.trim().length < 1 || feedback.trim().length > 1000) {
     fields.feedback = 'Feedback must contain 1 to 1000 characters.';
   }
 
   if (Object.keys(fields).length > 0) {
-    throw new AppError(
-      400,
-      'VALIDATION_ERROR',
-      'Invalid assessment data.',
-      fields
-    );
+    throw new AppError(400, 'VALIDATION_ERROR', 'Invalid assessment data.', fields);
   }
 
   // 5. Prevent duplicate assessment submission.
@@ -204,7 +185,7 @@ export async function submitAssessment(interviewId, interviewerId, data) {
         interviewerId,
         recommendation,
         score,
-        feedback.trim()
+        feedback.trim(),
       ]
     );
 
@@ -230,8 +211,7 @@ export async function getResults() {
     [DEFAULT_CAMPAIGN_ID]
   );
 
-  const scheduleConfirmed =
-    scheduleResult.rows[0]?.status === 'confirmed';
+  const scheduleConfirmed = scheduleResult.rows[0]?.status === 'confirmed';
 
   const campaignResult = await pool.query(
     `SELECT results_published, results_published_at
@@ -251,9 +231,9 @@ export async function getResults() {
         totalEligible: 0,
         passCount: 0,
         failCount: 0,
-        pendingCount: 0
+        pendingCount: 0,
       },
-      items: []
+      items: [],
     };
   }
 
@@ -298,18 +278,18 @@ export async function getResults() {
           recommendation: row.recommendation,
           score: row.score,
           feedback: row.feedback,
-          submittedAt: row.submittedAt
+          submittedAt: row.submittedAt,
         }
       : null,
     finalResult: row.finalResult,
-    decisionNote: row.decisionNote
+    decisionNote: row.decisionNote,
   }));
 
   const summary = {
     totalEligible: items.length,
     passCount: items.filter((item) => item.finalResult === 'pass').length,
     failCount: items.filter((item) => item.finalResult === 'fail').length,
-    pendingCount: items.filter((item) => item.finalResult === 'pending').length
+    pendingCount: items.filter((item) => item.finalResult === 'pending').length,
   };
 
   return {
@@ -317,7 +297,7 @@ export async function getResults() {
     resultsPublished: campaign?.results_published ?? false,
     publishedAt: campaign?.results_published_at ?? null,
     summary,
-    items
+    items,
   };
 }
 
@@ -330,20 +310,12 @@ export async function updateFinalResult(applicationId, data) {
     fields.finalResult = 'Result must be pass or fail.';
   }
 
-  if (
-    typeof decisionNote !== 'string' ||
-    decisionNote.length > 500
-  ) {
+  if (typeof decisionNote !== 'string' || decisionNote.length > 500) {
     fields.decisionNote = 'Decision note must not exceed 500 characters.';
   }
 
   if (Object.keys(fields).length > 0) {
-    throw new AppError(
-      400,
-      'VALIDATION_ERROR',
-      'Invalid final result data.',
-      fields
-    );
+    throw new AppError(400, 'VALIDATION_ERROR', 'Invalid final result data.', fields);
   }
 
   const scheduleConfirmed = await pool.query(
@@ -369,11 +341,7 @@ export async function updateFinalResult(applicationId, data) {
   );
 
   if (campaignResult.rows[0]?.results_published) {
-    throw new AppError(
-      409,
-      'RESULTS_ALREADY_PUBLISHED',
-      'Results have already been published.'
-    );
+    throw new AppError(409, 'RESULTS_ALREADY_PUBLISHED', 'Results have already been published.');
   }
 
   const updateResult = await pool.query(
@@ -386,31 +354,20 @@ export async function updateFinalResult(applicationId, data) {
      RETURNING id AS "applicationId",
                final_result AS "finalResult",
                decision_note AS "decisionNote"`,
-    [
-      finalResult,
-      decisionNote.trim(),
-      applicationId,
-      DEFAULT_CAMPAIGN_ID
-    ]
+    [finalResult, decisionNote.trim(), applicationId, DEFAULT_CAMPAIGN_ID]
   );
 
   if (updateResult.rows.length === 0) {
-    throw new AppError(
-      404,
-      'NOT_FOUND',
-      'Eligible application not found.'
-    );
+    throw new AppError(404, 'NOT_FOUND', 'Eligible application not found.');
   }
 
   const results = await getResults();
 
-  const item = results.items.find(
-    (result) => result.applicationId === applicationId
-  );
+  const item = results.items.find((result) => result.applicationId === applicationId);
 
   return {
     item,
-    summary: results.summary
+    summary: results.summary,
   };
 }
 
@@ -435,11 +392,7 @@ export async function publishResults() {
     }
 
     if (campaign.results_published) {
-      throw new AppError(
-        409,
-        'RESULTS_ALREADY_PUBLISHED',
-        'Results have already been published.'
-      );
+      throw new AppError(409, 'RESULTS_ALREADY_PUBLISHED', 'Results have already been published.');
     }
 
     const scheduleResult = await client.query(
@@ -524,7 +477,7 @@ export async function publishResults() {
     return {
       resultsPublished: true,
       publishedAt: publishedResult.rows[0].publishedAt,
-      notifiedCount: notificationResult.rows.length
+      notifiedCount: notificationResult.rows.length,
     };
   } catch (error) {
     await client.query('ROLLBACK');
@@ -559,10 +512,8 @@ export async function getNotifications(userId) {
   const notifications = result.rows;
 
   return {
-    unreadCount: notifications.filter(
-      (notification) => !notification.isRead
-    ).length,
-    notifications
+    unreadCount: notifications.filter((notification) => !notification.isRead).length,
+    notifications,
   };
 }
 
@@ -575,19 +526,11 @@ export async function markNotificationRead(notificationId, userId) {
   );
 
   if (existing.rows.length === 0) {
-    throw new AppError(
-      404,
-      'NOT_FOUND',
-      'Notification not found.'
-    );
+    throw new AppError(404, 'NOT_FOUND', 'Notification not found.');
   }
 
   if (existing.rows[0].user_id !== userId) {
-    throw new AppError(
-      403,
-      'FORBIDDEN',
-      'You cannot access this notification.'
-    );
+    throw new AppError(403, 'FORBIDDEN', 'You cannot access this notification.');
   }
 
   const result = await pool.query(
@@ -612,6 +555,6 @@ export async function markNotificationRead(notificationId, userId) {
   );
 
   return {
-    notification: result.rows[0]
+    notification: result.rows[0],
   };
 }

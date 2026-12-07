@@ -116,7 +116,7 @@ async function loadPositions(client, campaignId) {
     title: row.title,
     quota: row.quota,
     description: row.description,
-    requirements: row.requirements
+    requirements: row.requirements,
   }));
 }
 
@@ -148,7 +148,7 @@ async function buildExecutiveCampaignView(client, campaignRow) {
     isReadOnly: confirmed,
     draftSavedAt: formatTimestamp(campaignRow.draft_saved_at),
     publishedAt: formatTimestamp(campaignRow.published_at),
-    positions
+    positions,
   };
 }
 
@@ -157,7 +157,8 @@ async function syncPositions(client, campaignId, incomingPositions) {
 
   for (let index = 0; index < incomingPositions.length; index += 1) {
     const pos = incomingPositions[index];
-    const id = pos.id && pos.id.trim().length > 0 ? pos.id.trim() : `pos-${crypto.randomUUID().slice(0, 8)}`;
+    const id =
+      pos.id && pos.id.trim().length > 0 ? pos.id.trim() : `pos-${crypto.randomUUID().slice(0, 8)}`;
     keptIds.push(id);
 
     await client.query(
@@ -179,7 +180,7 @@ async function syncPositions(client, campaignId, incomingPositions) {
         pos.quota ?? 1,
         pos.description ?? '',
         pos.requirements ?? '',
-        index
+        index,
       ]
     );
   }
@@ -208,12 +209,16 @@ async function syncPositions(client, campaignId, incomingPositions) {
 export async function getPublicCampaign() {
   const campaignRow = await findActiveCampaignRow(pool);
   if (!campaignRow || campaignRow.status === 'draft') {
-    throw new AppError(404, 'CAMPAIGN_NOT_PUBLISHED', 'No recruitment campaign is currently published.');
+    throw new AppError(
+      404,
+      'CAMPAIGN_NOT_PUBLISHED',
+      'No recruitment campaign is currently published.'
+    );
   }
 
   const [positions, setupRow] = await Promise.all([
     loadPositions(pool, campaignRow.id),
-    loadInterviewSetupRow(pool, campaignRow.id)
+    loadInterviewSetupRow(pool, campaignRow.id),
   ]);
 
   const slotDurationMinutes = setupRow?.slot_duration_minutes ?? 20;
@@ -236,8 +241,8 @@ export async function getPublicCampaign() {
       publishedAt: formatTimestamp(campaignRow.published_at),
       slotDurationMinutes,
       availableTimeSlots,
-      positions
-    }
+      positions,
+    },
   };
 }
 
@@ -263,7 +268,8 @@ export async function saveCampaignDraft(draftData) {
     }
 
     const nextName = draftData.name !== undefined ? draftData.name : campaignRow.name;
-    const nextClubName = draftData.clubName !== undefined ? draftData.clubName : campaignRow.club_name;
+    const nextClubName =
+      draftData.clubName !== undefined ? draftData.clubName : campaignRow.club_name;
     const nextDescription =
       draftData.description !== undefined ? draftData.description : campaignRow.description;
     const nextOpeningDate =
@@ -296,7 +302,7 @@ export async function saveCampaignDraft(draftData) {
         nextClosingDate,
         nextInterviewDate,
         nextInstructions,
-        campaignRow.id
+        campaignRow.id,
       ]
     );
 
@@ -342,7 +348,7 @@ export async function publishCampaign(publishData) {
         publishData.closingDate,
         publishData.interviewDate,
         publishData.instructions,
-        campaignRow.id
+        campaignRow.id,
       ]
     );
 
@@ -416,12 +422,12 @@ async function buildInterviewSetupView(client, campaignRow) {
     rooms: roomsResult.rows.map((room) => ({
       id: room.id,
       name: room.name,
-      location: room.location
+      location: room.location,
     })),
     positions: positions.map((pos) => ({
       id: pos.id,
       title: pos.title,
-      department: pos.department
+      department: pos.department,
     })),
     availableSlots: Array.isArray(setupRow?.available_slots) ? setupRow.available_slots : [],
     interviewers: interviewersResult.rows.map((row) => ({
@@ -429,8 +435,8 @@ async function buildInterviewSetupView(client, campaignRow) {
       name: row.name,
       email: row.email,
       positionIds: Array.isArray(row.position_ids) ? row.position_ids : [],
-      availableSlots: Array.isArray(row.available_slots) ? row.available_slots : []
-    }))
+      availableSlots: Array.isArray(row.available_slots) ? row.available_slots : [],
+    })),
   };
 }
 
@@ -461,7 +467,7 @@ export async function updateInterviewSetup(setupData) {
 
     const roomsResult = await client.query('SELECT id FROM rooms');
     const positionsResult = await client.query('SELECT id FROM positions WHERE campaign_id = $1', [
-      campaignRow.id
+      campaignRow.id,
     ]);
     const interviewerUsersResult = await client.query(
       "SELECT id FROM users WHERE role = 'interviewer'"
@@ -509,7 +515,7 @@ export async function updateInterviewSetup(setupData) {
         campaignRow.id,
         setupData.slotDurationMinutes,
         JSON.stringify(uniqueRoomIds),
-        JSON.stringify(availableSlots)
+        JSON.stringify(availableSlots),
       ]
     );
 
@@ -527,7 +533,7 @@ export async function updateInterviewSetup(setupData) {
       seenInterviewers.set(iv.id, {
         id: iv.id,
         positionIds: [...new Set(iv.positionIds)],
-        availableSlots: [...new Set(iv.availableSlots)]
+        availableSlots: [...new Set(iv.availableSlots)],
       });
     }
 
@@ -535,12 +541,7 @@ export async function updateInterviewSetup(setupData) {
       await client.query(
         `INSERT INTO interviewer_profiles (user_id, campaign_id, position_ids, available_slots)
          VALUES ($1, $2, $3::jsonb, $4::jsonb)`,
-        [
-          iv.id,
-          campaignRow.id,
-          JSON.stringify(iv.positionIds),
-          JSON.stringify(iv.availableSlots)
-        ]
+        [iv.id, campaignRow.id, JSON.stringify(iv.positionIds), JSON.stringify(iv.availableSlots)]
       );
     }
 

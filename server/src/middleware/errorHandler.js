@@ -14,8 +14,8 @@ export function errorHandler(err, _req, res, _next) {
       error: {
         code: 'VALIDATION_ERROR',
         message: 'Invalid JSON request body.',
-        fields: {}
-      }
+        fields: {},
+      },
     });
   }
 
@@ -25,9 +25,9 @@ export function errorHandler(err, _req, res, _next) {
         code: 'VALIDATION_ERROR',
         message: 'CV file must not exceed 5 MB.',
         fields: {
-          cv: 'CV file must not exceed 5 MB.'
-        }
-      }
+          cv: 'CV file must not exceed 5 MB.',
+        },
+      },
     });
   }
 
@@ -37,31 +37,31 @@ export function errorHandler(err, _req, res, _next) {
         code: 'VALIDATION_ERROR',
         message: err.message || 'Invalid file upload.',
         fields: {
-          cv: err.message || 'Invalid file upload.'
-        }
-      }
+          cv: err.message || 'Invalid file upload.',
+        },
+      },
     });
   }
 
   if (err instanceof AppError) {
-  return res.status(err.status).json({
-    code: err.code,
-    message: err.message,
-    fields: err.fields || {},
-    error: {
+    return res.status(err.status).json({
       code: err.code,
       message: err.message,
-      fields: err.fields || {}
-    }
-  });
-}
+      fields: err.fields || {},
+      error: {
+        code: err.code,
+        message: err.message,
+        fields: err.fields || {},
+      },
+    });
+  }
 
   console.error('Unhandled server error:', err?.message || err);
   return res.status(500).json({
     error: {
       code: 'INTERNAL_ERROR',
       message: 'An unexpected server error occurred.',
-      fields: {}
-    }
+      fields: {},
+    },
   });
 }

@@ -14,7 +14,7 @@ const EMPTY_SUMMARY = {
   scheduledCount: 0,
   proposedCount: 0,
   unassignedCount: 0,
-  conflictCount: 0
+  conflictCount: 0,
 };
 
 function formatTime(hhmm) {
@@ -187,9 +187,7 @@ export function ExecutiveSchedulingPage() {
   const rooms = useMemo(() => {
     if (Array.isArray(setup?.rooms)) {
       const selected = Array.isArray(setup?.selectedRoomIds) ? setup.selectedRoomIds : [];
-      return selected.length > 0
-        ? setup.rooms.filter((r) => selected.includes(r.id))
-        : setup.rooms;
+      return selected.length > 0 ? setup.rooms.filter((r) => selected.includes(r.id)) : setup.rooms;
     }
     return Array.isArray(schedule?.rooms) ? schedule.rooms : [];
   }, [setup, schedule]);
@@ -232,7 +230,7 @@ export function ExecutiveSchedulingPage() {
 
     Promise.all([
       apiClient.get('/api/schedule', { token, signal: controller.signal }),
-      apiClient.get('/api/interview-setup', { token, signal: controller.signal })
+      apiClient.get('/api/interview-setup', { token, signal: controller.signal }),
     ])
       .then(([schedData, setupData]) => {
         const sched = schedData?.schedule || null;
@@ -284,14 +282,14 @@ export function ExecutiveSchedulingPage() {
       date: genDate.trim(),
       windowStart: genStart.trim(),
       windowEnd: genEnd.trim(),
-      slotDurationMinutes: genDuration
+      slotDurationMinutes: genDuration,
     });
     if (Object.keys(clientErrors).length > 0) {
       setGenErrors(clientErrors);
       setActionBanner({
         type: 'danger',
         title: 'Invalid schedule parameters',
-        message: 'Please fix the highlighted scheduling parameters before generating a draft.'
+        message: 'Please fix the highlighted scheduling parameters before generating a draft.',
       });
       return;
     }
@@ -308,7 +306,7 @@ export function ExecutiveSchedulingPage() {
           date: genDate.trim(),
           windowStart: genStart.trim(),
           windowEnd: genEnd.trim(),
-          slotDurationMinutes: Number(genDuration)
+          slotDurationMinutes: Number(genDuration),
         },
         { token }
       );
@@ -317,15 +315,20 @@ export function ExecutiveSchedulingPage() {
       setActionBanner({
         type: 'success',
         title: 'Draft generated',
-        message: `Schedule draft created with ${data?.schedule?.summary?.proposedCount ?? 0} proposed, ${data?.schedule?.summary?.conflictCount ?? 0} conflicts, and ${data?.schedule?.summary?.unassignedCount ?? 0} unassigned.`
+        message: `Schedule draft created with ${data?.schedule?.summary?.proposedCount ?? 0} proposed, ${data?.schedule?.summary?.conflictCount ?? 0} conflicts, and ${data?.schedule?.summary?.unassignedCount ?? 0} unassigned.`,
       });
     } catch (err) {
-      if (err instanceof ApiError && err.status === 400 && err.fields && Object.keys(err.fields).length > 0) {
+      if (
+        err instanceof ApiError &&
+        err.status === 400 &&
+        err.fields &&
+        Object.keys(err.fields).length > 0
+      ) {
         setGenErrors(err.fields);
         setActionBanner({
           type: 'danger',
           title: 'Invalid schedule parameters',
-          message: err.message || 'Please fix the highlighted scheduling parameters.'
+          message: err.message || 'Please fix the highlighted scheduling parameters.',
         });
       } else if (err instanceof ApiError && err.status === 409) {
         if (err.code === 'SCHEDULE_CONFIRMED') {
@@ -336,7 +339,7 @@ export function ExecutiveSchedulingPage() {
         setActionBanner({
           type: 'danger',
           title: 'Generation failed',
-          message: err?.message || 'Unable to generate schedule draft.'
+          message: err?.message || 'Unable to generate schedule draft.',
         });
       }
     } finally {
@@ -359,9 +362,7 @@ export function ExecutiveSchedulingPage() {
         ? a.interviewerId
         : rowEligible[0]?.id || '';
     const defaultRoom =
-      a.roomId && rooms.some((r) => r.id === a.roomId)
-        ? a.roomId
-        : rooms[0]?.id || '';
+      a.roomId && rooms.some((r) => r.id === a.roomId) ? a.roomId : rooms[0]?.id || '';
 
     setEditId(id);
     setEditInterviewer(defaultInterviewer);
@@ -413,7 +414,7 @@ export function ExecutiveSchedulingPage() {
           startTime: editSlotStart,
           endTime: editSlotEnd,
           interviewerId: editInterviewer,
-          roomId: editRoom
+          roomId: editRoom,
         },
         { token }
       );
@@ -424,16 +425,25 @@ export function ExecutiveSchedulingPage() {
       if (updatedRow?.status === 'conflict') {
         setEditPreviewMsg({
           type: 'bad',
-          text: `Applied, but a conflict remains: ${updatedRow.reason || 'overlap detected.'}`
+          text: `Applied, but a conflict remains: ${updatedRow.reason || 'overlap detected.'}`,
         });
       } else {
         setEditPreviewMsg({ type: 'ok', text: 'Assignment updated. No overlap detected.' });
       }
     } catch (err) {
-      if (err instanceof ApiError && err.status === 400 && err.fields && Object.keys(err.fields).length > 0) {
+      if (
+        err instanceof ApiError &&
+        err.status === 400 &&
+        err.fields &&
+        Object.keys(err.fields).length > 0
+      ) {
         setEditFieldErrors(err.fields);
         setEditError(err.message || 'Please fix the highlighted assignment fields.');
-      } else if (err instanceof ApiError && err.status === 409 && err.code === 'SCHEDULE_CONFIRMED') {
+      } else if (
+        err instanceof ApiError &&
+        err.status === 409 &&
+        err.code === 'SCHEDULE_CONFIRMED'
+      ) {
         setSchedule((prev) => (prev ? { ...prev, isReadOnly: true, status: 'confirmed' } : prev));
         setEditError(err.message || 'Schedule is already confirmed and read-only.');
       } else {
@@ -460,7 +470,7 @@ export function ExecutiveSchedulingPage() {
       setActionBanner({
         type: 'success',
         title: 'Draft saved',
-        message: 'Schedule changes saved. The schedule is not yet confirmed.'
+        message: 'Schedule changes saved. The schedule is not yet confirmed.',
       });
     } catch (err) {
       if (err instanceof ApiError && err.status === 409 && err.code === 'SCHEDULE_CONFIRMED') {
@@ -469,7 +479,7 @@ export function ExecutiveSchedulingPage() {
       setActionBanner({
         type: 'danger',
         title: 'Save failed',
-        message: err?.message || 'Unable to save draft schedule.'
+        message: err?.message || 'Unable to save draft schedule.',
       });
     } finally {
       isMutatingRef.current = false;
@@ -488,7 +498,7 @@ export function ExecutiveSchedulingPage() {
     try {
       const blob = await apiClient.get('/api/schedule/export', {
         token,
-        responseType: 'blob'
+        responseType: 'blob',
       });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -501,13 +511,13 @@ export function ExecutiveSchedulingPage() {
       setActionBanner({
         type: 'info',
         title: 'Timetable exported',
-        message: 'Interview schedule exported to interview-timetable.csv.'
+        message: 'Interview schedule exported to interview-timetable.csv.',
       });
     } catch (err) {
       setActionBanner({
         type: 'danger',
         title: 'Export failed',
-        message: err?.message || 'Unable to export timetable.'
+        message: err?.message || 'Unable to export timetable.',
       });
     } finally {
       setIsExporting(false);
@@ -524,27 +534,25 @@ export function ExecutiveSchedulingPage() {
 
     checks.push({
       ok: isDraft || isConfirmed,
-      text: isDraft || isConfirmed ? 'Draft schedule generated' : 'No schedule generated yet'
+      text: isDraft || isConfirmed ? 'Draft schedule generated' : 'No schedule generated yet',
     });
     checks.push({
       ok: conflicted.length === 0,
       text:
         conflicted.length > 0
           ? `${conflicted.length} conflict${conflicted.length > 1 ? 's' : ''} remain: ${conflicted.map((a) => `${a.applicationId} (${a.applicantName})`).join(', ')}`
-          : 'No conflicts remain'
+          : 'No conflicts remain',
     });
     checks.push({
       ok: unassigned.length === 0,
       text:
         unassigned.length > 0
           ? `${unassigned.length} unassigned: ${unassigned.map((a) => `${a.applicationId} (${a.applicantName})`).join(', ')}`
-          : 'Every shortlisted application has an interview'
+          : 'Every shortlisted application has an interview',
     });
 
     return checks;
   }, [assignments, isDraft, isConfirmed]);
-
-  const canConfirm = preConfirmChecks.every((c) => c.ok);
 
   useEffect(() => {
     if (showConfirmDialog && dialogRef.current && !dialogRef.current.open) {
@@ -581,7 +589,7 @@ export function ExecutiveSchedulingPage() {
         type: 'success',
         title: 'Schedule confirmed',
         message:
-          'The interview schedule is now confirmed. Applicants and interviewers can view their assigned interviews. This page is read-only.'
+          'The interview schedule is now confirmed. Applicants and interviewers can view their assigned interviews. This page is read-only.',
       });
     } catch (err) {
       if (err instanceof ApiError && (err.status === 409 || err.status === 400)) {
@@ -621,18 +629,11 @@ export function ExecutiveSchedulingPage() {
 
       {/* ---- Loading / Error / Empty gates ---- */}
       {isLoading && (
-        <LoadingState
-          title="Loading schedule"
-          message="Fetching interview scheduling data..."
-        />
+        <LoadingState title="Loading schedule" message="Fetching interview scheduling data..." />
       )}
 
       {!isLoading && loadError && (
-        <ErrorState
-          title="Unable to load schedule"
-          message={loadError}
-          onRetry={handleRetry}
-        />
+        <ErrorState title="Unable to load schedule" message={loadError} onRetry={handleRetry} />
       )}
 
       {!isLoading && !loadError && !schedule && (
@@ -646,11 +647,7 @@ export function ExecutiveSchedulingPage() {
         <>
           {/* ---- Confirmed banner ---- */}
           {isConfirmed && (
-            <div
-              className="alert alert-success"
-              role="status"
-              aria-label="Schedule confirmed"
-            >
+            <div className="alert alert-success" role="status" aria-label="Schedule confirmed">
               <div className="alert-content">
                 <div className="alert-title">Schedule Confirmed</div>
                 <p style={{ marginBottom: 0 }}>
@@ -768,9 +765,7 @@ export function ExecutiveSchedulingPage() {
                   }}
                   disabled={isReadOnly}
                   aria-invalid={Boolean(genErrors.slotDurationMinutes)}
-                  aria-describedby={
-                    genErrors.slotDurationMinutes ? 'sched-dur-err' : undefined
-                  }
+                  aria-describedby={genErrors.slotDurationMinutes ? 'sched-dur-err' : undefined}
                 >
                   <option value="15">15 minutes</option>
                   <option value="20">20 minutes</option>
@@ -791,11 +786,7 @@ export function ExecutiveSchedulingPage() {
               disabled={isReadOnly || isGenerating || noShortlisted}
               aria-describedby={noShortlisted ? 'sched-no-shortlisted-hint' : undefined}
             >
-              {isGenerating
-                ? 'Generating...'
-                : isDraft
-                  ? 'Regenerate Draft'
-                  : 'Generate Draft'}
+              {isGenerating ? 'Generating...' : isDraft ? 'Regenerate Draft' : 'Generate Draft'}
             </button>
             {noShortlisted && (
               <p id="sched-no-shortlisted-hint" className="form-hint">
@@ -812,9 +803,7 @@ export function ExecutiveSchedulingPage() {
             </div>
             <div className="stat-card stat-success">
               <div className="stat-value">{summary.proposedCount}</div>
-              <div className="stat-label">
-                {isConfirmed ? 'Confirmed' : 'Proposed'}
-              </div>
+              <div className="stat-label">{isConfirmed ? 'Confirmed' : 'Proposed'}</div>
             </div>
             <div className="stat-card stat-danger">
               <div className="stat-value">{summary.conflictCount}</div>
@@ -829,18 +818,13 @@ export function ExecutiveSchedulingPage() {
           {/* ---- Issues / Needs Attention ---- */}
           {issueRows.length > 0 && (
             <section className="card" aria-labelledby="sched-issues-heading">
-              <h2 id="sched-issues-heading">
-                Needs Attention ({issueRows.length})
-              </h2>
+              <h2 id="sched-issues-heading">Needs Attention ({issueRows.length})</h2>
               {issueRows.map((a) => (
                 <div key={a.id} className="sched-issue-row">
                   <div className="sched-issue-content">
-                    <span className={statusBadgeClass(a.status)}>
-                      {statusLabel(a.status)}
-                    </span>
+                    <span className={statusBadgeClass(a.status)}>{statusLabel(a.status)}</span>
                     <p className="sched-issue-text">
-                      <strong>{a.applicantName}</strong> ({a.applicationId},{' '}
-                      {a.positionTitle}
+                      <strong>{a.applicantName}</strong> ({a.applicationId}, {a.positionTitle}
                       {a.startTime ? `, ${timeRange(a.startTime, a.endTime)}` : ''}
                       ): {a.reason || 'No assigned slot.'}
                     </p>
@@ -927,7 +911,11 @@ export function ExecutiveSchedulingPage() {
                           <th scope="col">Interviewer</th>
                           <th scope="col">Room</th>
                           <th scope="col">Status</th>
-                          {!isReadOnly && <th scope="col"><span className="sr-only">Actions</span></th>}
+                          {!isReadOnly && (
+                            <th scope="col">
+                              <span className="sr-only">Actions</span>
+                            </th>
+                          )}
                         </tr>
                       </thead>
                       <tbody>
@@ -959,11 +947,15 @@ export function ExecutiveSchedulingPage() {
                               <span className={statusBadgeClass(a.status)}>
                                 {statusLabel(a.status)}
                               </span>
-                              {(a.status === 'conflict' || a.status === 'unassigned') && a.reason && (
-                                <p className="text-muted" style={{ margin: '4px 0 0', fontSize: '0.8125rem' }}>
-                                  {a.reason}
-                                </p>
-                              )}
+                              {(a.status === 'conflict' || a.status === 'unassigned') &&
+                                a.reason && (
+                                  <p
+                                    className="text-muted"
+                                    style={{ margin: '4px 0 0', fontSize: '0.8125rem' }}
+                                  >
+                                    {a.reason}
+                                  </p>
+                                )}
                             </td>
                             {!isReadOnly && (
                               <td>
@@ -1033,7 +1025,8 @@ export function ExecutiveSchedulingPage() {
                 </div>
 
                 <div className="drawer-section">
-                  {(editAssignment.status === 'conflict' || editAssignment.status === 'unassigned') &&
+                  {(editAssignment.status === 'conflict' ||
+                    editAssignment.status === 'unassigned') &&
                     editAssignment.reason && (
                       <div
                         className={`alert ${editAssignment.status === 'conflict' ? 'alert-danger' : 'alert-warning'}`}
@@ -1042,7 +1035,9 @@ export function ExecutiveSchedulingPage() {
                       >
                         <div className="alert-content">
                           <div className="alert-title">
-                            {editAssignment.status === 'conflict' ? 'Conflict reason' : 'Unassigned reason'}
+                            {editAssignment.status === 'conflict'
+                              ? 'Conflict reason'
+                              : 'Unassigned reason'}
                           </div>
                           <p style={{ marginBottom: 0 }}>{editAssignment.reason}</p>
                         </div>
@@ -1164,7 +1159,11 @@ export function ExecutiveSchedulingPage() {
                 )}
 
                 {editError && (
-                  <div className="alert alert-danger" role="alert" style={{ marginBottom: 'var(--space-3)' }}>
+                  <div
+                    className="alert alert-danger"
+                    role="alert"
+                    style={{ marginBottom: 'var(--space-3)' }}
+                  >
                     <div className="alert-content">
                       <p style={{ marginBottom: 0 }}>{editError}</p>
                     </div>
@@ -1172,11 +1171,7 @@ export function ExecutiveSchedulingPage() {
                 )}
 
                 <div className="drawer-actions">
-                  <button
-                    type="button"
-                    className="btn btn-outline"
-                    onClick={closeDrawer}
-                  >
+                  <button type="button" className="btn btn-outline" onClick={closeDrawer}>
                     Cancel
                   </button>
                   <button
@@ -1223,9 +1218,17 @@ export function ExecutiveSchedulingPage() {
               </div>
 
               {confirmError && (
-                <div className="alert alert-danger" role="alert" style={{ marginTop: 'var(--space-3)' }}>
+                <div
+                  className="alert alert-danger"
+                  role="alert"
+                  style={{ marginTop: 'var(--space-3)' }}
+                >
                   <div className="alert-content">
-                    <p style={{ marginBottom: Object.keys(confirmFieldErrors).length > 0 ? '8px' : 0 }}>
+                    <p
+                      style={{
+                        marginBottom: Object.keys(confirmFieldErrors).length > 0 ? '8px' : 0,
+                      }}
+                    >
                       {confirmError}
                     </p>
                     {Object.entries(confirmFieldErrors).map(([key, val]) => (
@@ -1241,11 +1244,7 @@ export function ExecutiveSchedulingPage() {
               )}
 
               <div className="sched-dialog-actions">
-                <button
-                  type="button"
-                  className="btn btn-outline"
-                  onClick={closeConfirmDialog}
-                >
+                <button type="button" className="btn btn-outline" onClick={closeConfirmDialog}>
                   Back to Schedule
                 </button>
                 <button

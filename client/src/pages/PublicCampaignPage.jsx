@@ -12,7 +12,7 @@ function formatDate(dateValue) {
   return new Intl.DateTimeFormat('en-US', {
     month: 'long',
     day: 'numeric',
-    year: 'numeric'
+    year: 'numeric',
   }).format(new Date(year, month - 1, day));
 }
 
@@ -48,9 +48,13 @@ function CampaignHeader({ isAuthenticated, user, applyPath, applicationsOpen }) 
             <Link to="/interviewer/interviews">My Interviews</Link>
           )}
           {applicationsOpen ? (
-            <Link to={applyPath} className="btn btn-primary public-nav-apply">Apply Now</Link>
+            <Link to={applyPath} className="btn btn-primary public-nav-apply">
+              Apply Now
+            </Link>
           ) : (
-            <a href="#positions" className="btn btn-outline public-nav-apply">View Positions</a>
+            <a href="#positions" className="btn btn-outline public-nav-apply">
+              View Positions
+            </a>
           )}
         </nav>
       </div>
@@ -73,9 +77,15 @@ function PublicFooter() {
 }
 
 function CampaignContent({ campaign, applyPath }) {
-  const positions = Array.isArray(campaign.positions) ? campaign.positions : [];
+  const positions = useMemo(
+    () => (Array.isArray(campaign.positions) ? campaign.positions : []),
+    [campaign.positions]
+  );
   const departments = useMemo(() => groupPositions(positions), [positions]);
-  const totalQuota = positions.reduce((total, position) => total + (Number(position.quota) || 0), 0);
+  const totalQuota = positions.reduce(
+    (total, position) => total + (Number(position.quota) || 0),
+    0
+  );
   const applicationsOpen = campaign.applicationsOpen === true;
 
   return (
@@ -90,17 +100,26 @@ function CampaignContent({ campaign, applyPath }) {
           <h1 id="campaign-title">{campaign.name}</h1>
           <p className="public-hero-description">{campaign.description}</p>
           <div className="public-hero-actions">
-            <Link to={applicationsOpen ? applyPath : '#positions'} className="btn btn-primary public-hero-button">
+            <Link
+              to={applicationsOpen ? applyPath : '#positions'}
+              className="btn btn-primary public-hero-button"
+            >
               {applicationsOpen ? 'Apply for a Position' : 'Explore Available Positions'}
               <span aria-hidden="true">→</span>
             </Link>
-            <a href="#positions" className="btn btn-outline public-hero-secondary">Explore Positions</a>
+            <a href="#positions" className="btn btn-outline public-hero-secondary">
+              Explore Positions
+            </a>
           </div>
         </div>
         <div className="public-hero-side" aria-label="Recruitment overview">
-          <div className="public-hero-mark" aria-hidden="true">CF</div>
+          <div className="public-hero-mark" aria-hidden="true">
+            CF
+          </div>
           <p className="public-hero-side-label">Your next chapter starts here</p>
-          <p className="public-hero-side-text">Meet people, build skills, and make campus life better together.</p>
+          <p className="public-hero-side-text">
+            Meet people, build skills, and make campus life better together.
+          </p>
         </div>
       </section>
 
@@ -123,7 +142,10 @@ function CampaignContent({ campaign, applyPath }) {
         <div className="public-section-heading">
           <p className="public-eyebrow">Get to know us</p>
           <h2 id="about-title">Be part of something meaningful</h2>
-          <p>Explore the opportunities available in this recruitment round and find the role that fits your interests.</p>
+          <p>
+            Explore the opportunities available in this recruitment round and find the role that
+            fits your interests.
+          </p>
         </div>
         <div className="public-stats">
           <article className="public-stat-card">
@@ -141,7 +163,11 @@ function CampaignContent({ campaign, applyPath }) {
         </div>
       </section>
 
-      <section className="public-positions-section" id="positions" aria-labelledby="positions-title">
+      <section
+        className="public-positions-section"
+        id="positions"
+        aria-labelledby="positions-title"
+      >
         <div className="public-section-heading public-section-heading-row">
           <div>
             <p className="public-eyebrow">Find your place</p>
@@ -159,28 +185,51 @@ function CampaignContent({ campaign, applyPath }) {
         ) : (
           <div className="public-departments">
             {Object.entries(departments).map(([department, departmentPositions]) => (
-              <section className="public-department" key={department} aria-labelledby={`department-${department.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`}>
+              <section
+                className="public-department"
+                key={department}
+                aria-labelledby={`department-${department.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`}
+              >
                 <div className="public-department-heading">
-                  <h3 id={`department-${department.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`}>{department}</h3>
-                  <span>{departmentPositions.length} {departmentPositions.length === 1 ? 'position' : 'positions'}</span>
+                  <h3 id={`department-${department.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`}>
+                    {department}
+                  </h3>
+                  <span>
+                    {departmentPositions.length}{' '}
+                    {departmentPositions.length === 1 ? 'position' : 'positions'}
+                  </span>
                 </div>
                 <div className="public-position-grid">
                   {departmentPositions.map((position) => (
-                    <article className="public-position-card" key={position.id || `${department}-${position.title}`}>
+                    <article
+                      className="public-position-card"
+                      key={position.id || `${department}-${position.title}`}
+                    >
                       <div className="public-position-card-top">
-                        <span className="public-position-icon" aria-hidden="true">✦</span>
-                        <span className="badge badge-info">{Number(position.quota) || 0} {Number(position.quota) === 1 ? 'place' : 'places'}</span>
+                        <span className="public-position-icon" aria-hidden="true">
+                          ✦
+                        </span>
+                        <span className="badge badge-info">
+                          {Number(position.quota) || 0}{' '}
+                          {Number(position.quota) === 1 ? 'place' : 'places'}
+                        </span>
                       </div>
                       <h4>{position.title}</h4>
                       <p>{position.description}</p>
                       {position.requirements && (
                         <div className="public-requirements">
-                          <strong>What we're looking for</strong>
+                          <strong>What we&apos;re looking for</strong>
                           <p>{position.requirements}</p>
                         </div>
                       )}
-                      <Link to={applicationsOpen ? applyPath : '#instructions'} className="public-position-link">
-                        {applicationsOpen ? 'Apply for this position' : 'View application instructions'} <span aria-hidden="true">→</span>
+                      <Link
+                        to={applicationsOpen ? applyPath : '#instructions'}
+                        className="public-position-link"
+                      >
+                        {applicationsOpen
+                          ? 'Apply for this position'
+                          : 'View application instructions'}{' '}
+                        <span aria-hidden="true">→</span>
                       </Link>
                     </article>
                   ))}
@@ -191,7 +240,11 @@ function CampaignContent({ campaign, applyPath }) {
         )}
       </section>
 
-      <section className="public-instructions" id="instructions" aria-labelledby="instructions-title">
+      <section
+        className="public-instructions"
+        id="instructions"
+        aria-labelledby="instructions-title"
+      >
         <div className="public-instructions-copy">
           <p className="public-eyebrow">A few things to prepare</p>
           <h2 id="instructions-title">How to apply</h2>
@@ -199,11 +252,19 @@ function CampaignContent({ campaign, applyPath }) {
           <div className="public-instructions-text">{campaign.instructions}</div>
         </div>
         <div className="public-instructions-action">
-          <span className="public-instructions-number" aria-hidden="true">01</span>
+          <span className="public-instructions-number" aria-hidden="true">
+            01
+          </span>
           <h3>Ready to join us?</h3>
-          <p>{applicationsOpen ? 'Choose a position and tell us why you would like to be part of the team.' : 'Applications for this recruitment round are currently closed.'}</p>
+          <p>
+            {applicationsOpen
+              ? 'Choose a position and tell us why you would like to be part of the team.'
+              : 'Applications for this recruitment round are currently closed.'}
+          </p>
           {applicationsOpen ? (
-            <Link to={applyPath} className="btn btn-primary">Start your application →</Link>
+            <Link to={applyPath} className="btn btn-primary">
+              Start your application →
+            </Link>
           ) : (
             <span className="badge badge-warning">Applications Closed</span>
           )}
@@ -241,7 +302,11 @@ export function PublicCampaignPage() {
     } catch (error) {
       if (error?.name === 'AbortError') return;
       setCampaign(null);
-      if (error instanceof ApiError && error.status === 404 && error.code === 'CAMPAIGN_NOT_PUBLISHED') {
+      if (
+        error instanceof ApiError &&
+        error.status === 404 &&
+        error.code === 'CAMPAIGN_NOT_PUBLISHED'
+      ) {
         setIsNotPublished(true);
       } else {
         setLoadError(error);
@@ -258,18 +323,30 @@ export function PublicCampaignPage() {
 
   return (
     <div className="public-site">
-      <a href="#public-main" className="skip-link">Skip to main content</a>
-      <CampaignHeader isAuthenticated={isAuthenticated} user={user} applyPath={applyPath} applicationsOpen={campaign?.applicationsOpen === true} />
+      <a href="#public-main" className="skip-link">
+        Skip to main content
+      </a>
+      <CampaignHeader
+        isAuthenticated={isAuthenticated}
+        user={user}
+        applyPath={applyPath}
+        applicationsOpen={campaign?.applicationsOpen === true}
+      />
       <main className="public-main" id="public-main" tabIndex={-1}>
         {isLoading ? (
           <div className="public-state-container">
-            <LoadingState title="Loading campaign" message="Fetching the latest recruitment information..." />
+            <LoadingState
+              title="Loading campaign"
+              message="Fetching the latest recruitment information..."
+            />
           </div>
         ) : loadError ? (
           <div className="public-state-container">
             <ErrorState
               title="Unable to load the campaign"
-              message={loadError.message || 'Something went wrong while loading the recruitment campaign.'}
+              message={
+                loadError.message || 'Something went wrong while loading the recruitment campaign.'
+              }
               onRetry={loadCampaign}
             />
           </div>

@@ -26,7 +26,7 @@ const STUDENT_A = {
   email: 'studenta@clubflow.test',
   password: 'studenta-demo',
   role: 'applicant',
-  studentId: 'S20241001'
+  studentId: 'S20241001',
 };
 
 const EXEC_USER = {
@@ -35,7 +35,7 @@ const EXEC_USER = {
   email: 'exec@clubflow.test',
   password: 'exec-demo',
   role: 'executive',
-  studentId: null
+  studentId: null,
 };
 
 function assertValidJwt(token, expectedUser) {
@@ -70,7 +70,9 @@ function assertStandardError(body, expectedCode) {
   assert.equal(typeof body.error.message, 'string');
   assert.ok(body.error.message.length > 0);
   assert.ok(
-    body.error.fields !== null && typeof body.error.fields === 'object' && !Array.isArray(body.error.fields),
+    body.error.fields !== null &&
+      typeof body.error.fields === 'object' &&
+      !Array.isArray(body.error.fields),
     'error.fields must be an object'
   );
   assert.equal(body.stack, undefined);
@@ -96,9 +98,9 @@ function buildAlgNoneToken(payload) {
 function buildTamperedToken(validToken) {
   const [headerPart, payloadPart, signaturePart] = validToken.split('.');
   const payload = JSON.parse(Buffer.from(payloadPart, 'base64url').toString('utf8'));
-  const tamperedPayload = Buffer.from(
-    JSON.stringify({ ...payload, role: 'executive' })
-  ).toString('base64url');
+  const tamperedPayload = Buffer.from(JSON.stringify({ ...payload, role: 'executive' })).toString(
+    'base64url'
+  );
   return `${headerPart}.${tamperedPayload}.${signaturePart}`;
 }
 
@@ -124,7 +126,7 @@ describe('01 — Authentication & Security (C2, S1, S2)', () => {
         name: STUDENT_A.name,
         email: STUDENT_A.email,
         role: STUDENT_A.role,
-        studentId: STUDENT_A.studentId
+        studentId: STUDENT_A.studentId,
       });
       assertNoPasswordLeak(res.body);
     });
@@ -141,7 +143,7 @@ describe('01 — Authentication & Security (C2, S1, S2)', () => {
         name: EXEC_USER.name,
         email: EXEC_USER.email,
         role: EXEC_USER.role,
-        studentId: null
+        studentId: null,
       });
       assertNoPasswordLeak(res.body);
     });
@@ -199,13 +201,11 @@ describe('01 — Authentication & Security (C2, S1, S2)', () => {
     });
 
     it('ignores client-supplied role escalation in login request body', async () => {
-      const res = await api()
-        .post('/api/auth/login')
-        .send({
-          email: STUDENT_A.email,
-          password: STUDENT_A.password,
-          role: 'executive'
-        });
+      const res = await api().post('/api/auth/login').send({
+        email: STUDENT_A.email,
+        password: STUDENT_A.password,
+        role: 'executive',
+      });
 
       assert.equal(res.status, 200);
       assert.equal(res.body?.user?.role, 'applicant');
@@ -224,9 +224,7 @@ describe('01 — Authentication & Security (C2, S1, S2)', () => {
       const token = loginRes.body?.token;
       assert.equal(typeof token, 'string');
 
-      const meRes = await api()
-        .get('/api/auth/me')
-        .set('Authorization', `Bearer ${token}`);
+      const meRes = await api().get('/api/auth/me').set('Authorization', `Bearer ${token}`);
 
       assert.equal(meRes.status, 200);
       assert.deepEqual(meRes.body, {
@@ -235,8 +233,8 @@ describe('01 — Authentication & Security (C2, S1, S2)', () => {
           name: STUDENT_A.name,
           email: STUDENT_A.email,
           role: STUDENT_A.role,
-          studentId: STUDENT_A.studentId
-        }
+          studentId: STUDENT_A.studentId,
+        },
       });
       assertNoPasswordLeak(meRes.body);
 
@@ -255,25 +253,25 @@ describe('01 — Authentication & Security (C2, S1, S2)', () => {
         role: STUDENT_A.role,
         email: STUDENT_A.email,
         name: STUDENT_A.name,
-        studentId: STUDENT_A.studentId
+        studentId: STUDENT_A.studentId,
       };
 
       const wrongSecretToken = jwt.sign(basePayload, 'wrong-signing-secret', {
         algorithm: 'HS256',
-        expiresIn: '1h'
+        expiresIn: '1h',
       });
 
       const algNoneToken = buildAlgNoneToken({
         ...basePayload,
         iat: nowSec,
-        exp: nowSec + 3600
+        exp: nowSec + 3600,
       });
 
       const expiredToken = jwt.sign(
         {
           ...basePayload,
           iat: nowSec - 7200,
-          exp: nowSec - 3600
+          exp: nowSec - 3600,
         },
         JWT_SECRET,
         { algorithm: 'HS256' }
@@ -281,7 +279,7 @@ describe('01 — Authentication & Security (C2, S1, S2)', () => {
 
       const validSignedToken = jwt.sign(basePayload, JWT_SECRET, {
         algorithm: 'HS256',
-        expiresIn: '1h'
+        expiresIn: '1h',
       });
       const tamperedToken = buildTamperedToken(validSignedToken);
 
@@ -292,7 +290,7 @@ describe('01 — Authentication & Security (C2, S1, S2)', () => {
         { label: 'wrong-secret token', header: `Bearer ${wrongSecretToken}` },
         { label: 'alg:none token', header: `Bearer ${algNoneToken}` },
         { label: 'expired token', header: `Bearer ${expiredToken}` },
-        { label: 'tampered payload token', header: `Bearer ${tamperedToken}` }
+        { label: 'tampered payload token', header: `Bearer ${tamperedToken}` },
       ];
 
       for (const testCase of invalidAuthCases) {
@@ -330,12 +328,16 @@ describe('01 — Authentication & Security (C2, S1, S2)', () => {
         { email: STUDENT_A.email, password: "'; DROP TABLE users; --" },
         { email: { $ne: null }, password: { $ne: null } },
         { email: STUDENT_A.email, password: { $ne: null } },
-        { email: { $ne: null }, password: STUDENT_A.password }
+        { email: { $ne: null }, password: STUDENT_A.password },
       ];
 
       for (const payload of payloads) {
         const res = await api().post('/api/auth/login').send(payload);
-        assert.notEqual(res.status, 500, `Injection payload must never trigger 500: ${JSON.stringify(payload)}`);
+        assert.notEqual(
+          res.status,
+          500,
+          `Injection payload must never trigger 500: ${JSON.stringify(payload)}`
+        );
         assert.ok(
           res.status === 400 || res.status === 401,
           `Expected 400 or 401 for injection payload, got ${res.status}`
@@ -360,19 +362,19 @@ describe('01 — Authentication & Security (C2, S1, S2)', () => {
         cwd: serverRoot,
         env: {
           ...process.env,
-          JWT_SECRET: ''
+          JWT_SECRET: '',
         },
         encoding: 'utf8',
-        timeout: 20000
+        timeout: 20000,
       });
 
       assert.equal(child.error, undefined);
-      assert.notEqual(child.status, 0, 'Server must exit non-zero when JWT_SECRET is missing/empty');
-      assert.match(
-        child.stderr,
-        /JWT_SECRET/i,
-        'Startup stderr must report missing JWT_SECRET'
+      assert.notEqual(
+        child.status,
+        0,
+        'Server must exit non-zero when JWT_SECRET is missing/empty'
       );
+      assert.match(child.stderr, /JWT_SECRET/i, 'Startup stderr must report missing JWT_SECRET');
 
       const loginRes = await api()
         .post('/api/auth/login')

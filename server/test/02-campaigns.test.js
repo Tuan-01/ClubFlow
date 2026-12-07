@@ -25,7 +25,7 @@ const SEED_POSITIONS = [
     title: 'Content Team Specialist',
     quota: 3,
     description: 'Write engaging social media posts, press copy, and campaign narratives.',
-    requirements: 'Strong copywriting skills and familiarity with student communication channels.'
+    requirements: 'Strong copywriting skills and familiarity with student communication channels.',
   },
   {
     id: 'pos-comms',
@@ -33,7 +33,7 @@ const SEED_POSITIONS = [
     title: 'Communications Coordinator',
     quota: 2,
     description: 'Coordinate external outreach, partner messaging, and event PR.',
-    requirements: 'Clear verbal communication and stakeholder coordination skills.'
+    requirements: 'Clear verbal communication and stakeholder coordination skills.',
   },
   {
     id: 'pos-design',
@@ -41,7 +41,7 @@ const SEED_POSITIONS = [
     title: 'Design & Media Specialist',
     quota: 2,
     description: 'Produce event posters, stage visuals, and digital flyers.',
-    requirements: 'Proficiency in Figma or Adobe Creative Suite and basic visual design portfolio.'
+    requirements: 'Proficiency in Figma or Adobe Creative Suite and basic visual design portfolio.',
   },
   {
     id: 'pos-events',
@@ -49,8 +49,8 @@ const SEED_POSITIONS = [
     title: 'Event Operations Coordinator',
     quota: 5,
     description: 'Support on-ground logistics, venue booking coordination, and stage management.',
-    requirements: 'Teamwork, problem-solving under pressure, and event coordination experience.'
-  }
+    requirements: 'Teamwork, problem-solving under pressure, and event coordination experience.',
+  },
 ];
 
 function buildValidCampaignPayload(overrides = {}) {
@@ -65,7 +65,7 @@ function buildValidCampaignPayload(overrides = {}) {
     instructions:
       'Submit one application per position with a PDF CV (max 5 MB), a motivation statement (max 300 words), and your interview slot availability.',
     positions: SEED_POSITIONS.map((p) => ({ ...p })),
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -84,8 +84,8 @@ function buildValidInterviewSetupPayload(overrides = {}) {
           '10:00-10:20',
           '10:20-10:40',
           '10:40-11:00',
-          '11:00-11:20'
-        ]
+          '11:00-11:20',
+        ],
       },
       {
         id: 'u-int-comms',
@@ -96,22 +96,16 @@ function buildValidInterviewSetupPayload(overrides = {}) {
           '09:40-10:00',
           '10:00-10:20',
           '10:20-10:40',
-          '10:40-11:00'
-        ]
+          '10:40-11:00',
+        ],
       },
       {
         id: 'u-int-ops',
         positionIds: ['pos-events'],
-        availableSlots: [
-          '09:00-09:20',
-          '09:20-09:40',
-          '09:40-10:00',
-          '10:00-10:20',
-          '10:20-10:40'
-        ]
-      }
+        availableSlots: ['09:00-09:20', '09:20-09:40', '09:40-10:00', '10:00-10:20', '10:20-10:40'],
+      },
     ],
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -126,7 +120,9 @@ function assertStandardError(body, expectedCode) {
   assert.equal(typeof body.error.message, 'string');
   assert.ok(body.error.message.length > 0);
   assert.ok(
-    body.error.fields !== null && typeof body.error.fields === 'object' && !Array.isArray(body.error.fields),
+    body.error.fields !== null &&
+      typeof body.error.fields === 'object' &&
+      !Array.isArray(body.error.fields),
     'error.fields must be a plain object'
   );
   assert.equal(body.stack, undefined);
@@ -205,9 +201,7 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
     });
 
     it('returns full campaign config for executive and rejects non-executives (403) and unauthenticated callers (401)', async () => {
-      const execRes = await api()
-        .get('/api/campaign')
-        .set('Authorization', `Bearer ${execToken}`);
+      const execRes = await api().get('/api/campaign').set('Authorization', `Bearer ${execToken}`);
 
       assert.equal(execRes.status, 200);
       const campaign = execRes.body?.campaign;
@@ -243,9 +237,7 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
     it('returns 404 CAMPAIGN_NOT_PUBLISHED on public endpoint when campaign is draft, while executive GET /api/campaign returns 200 draft', async () => {
       await setCampaignDraftInDb();
 
-      const execRes = await api()
-        .get('/api/campaign')
-        .set('Authorization', `Bearer ${execToken}`);
+      const execRes = await api().get('/api/campaign').set('Authorization', `Bearer ${execToken}`);
       assert.equal(execRes.status, 200);
       assert.equal(execRes.body?.campaign?.status, 'draft');
       assert.equal(execRes.body?.campaign?.applicationsOpen, false);
@@ -281,7 +273,7 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
         title: 'Video Production Lead',
         quota: 2,
         description: 'Film and edit campus event highlight videos.',
-        requirements: 'Experience with Premiere Pro or DaVinci Resolve.'
+        requirements: 'Experience with Premiere Pro or DaVinci Resolve.',
       };
 
       const addRes = await api()
@@ -291,7 +283,7 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
           buildValidCampaignPayload({
             name: 'SAB Recruitment 2026 — Updated Draft',
             description: 'Updated campaign overview saved in draft mode.',
-            positions: [...SEED_POSITIONS.map((p) => ({ ...p })), addedPosition]
+            positions: [...SEED_POSITIONS.map((p) => ({ ...p })), addedPosition],
           })
         );
 
@@ -335,7 +327,7 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
         .send(
           buildValidCampaignPayload({
             name: 'SAB Recruitment 2026 — Trimmed Draft',
-            positions: SEED_POSITIONS.map((p) => ({ ...p }))
+            positions: SEED_POSITIONS.map((p) => ({ ...p })),
           })
         );
 
@@ -366,7 +358,7 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
         .set('Authorization', `Bearer ${execToken}`)
         .send({
           name: 'SAB Recruitment 2026',
-          positions: 'not-an-array'
+          positions: 'not-an-array',
         });
 
       assert.equal(nonArrayPositionsRes.status, 400);
@@ -381,9 +373,9 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
           positions: [
             {
               ...SEED_POSITIONS[0],
-              quota: 'three'
-            }
-          ]
+              quota: 'three',
+            },
+          ],
         });
 
       assert.equal(stringQuotaRes.status, 400);
@@ -442,9 +434,9 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
               title: 'Content Team Specialist',
               quota: 0,
               description: 'Write social media posts.',
-              requirements: 'Copywriting skills.'
-            }
-          ]
+              requirements: 'Copywriting skills.',
+            },
+          ],
         });
 
       assert.equal(invalidRes.status, 400);
@@ -462,7 +454,7 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
             openingDate: '2026-11-10',
             closingDate: '2026-11-10',
             interviewDate: '2026-11-10',
-            positions: []
+            positions: [],
           })
         );
 
@@ -525,7 +517,7 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
           buildValidCampaignPayload({
             openingDate: '2026-11-10',
             closingDate: '2026-11-30',
-            interviewDate: '2026-12-07'
+            interviewDate: '2026-12-07',
           })
         );
 
@@ -544,7 +536,7 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
           buildValidCampaignPayload({
             openingDate: '2026-11-01',
             closingDate: '2026-11-15',
-            interviewDate: '2026-12-07'
+            interviewDate: '2026-12-07',
           })
         );
 
@@ -580,9 +572,7 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
       assert.equal(closeRes.status, 409);
       assertStandardError(closeRes.body, 'CAMPAIGN_NOT_PUBLISHED');
 
-      const afterRes = await api()
-        .get('/api/campaign')
-        .set('Authorization', `Bearer ${execToken}`);
+      const afterRes = await api().get('/api/campaign').set('Authorization', `Bearer ${execToken}`);
       assert.equal(afterRes.status, 200);
       assert.equal(afterRes.body?.campaign?.status, 'draft');
     });
@@ -608,9 +598,7 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
       assert.equal(publicRes.body?.campaign?.status, 'closed');
       assert.equal(publicRes.body?.campaign?.applicationsOpen, false);
 
-      const execRes = await api()
-        .get('/api/campaign')
-        .set('Authorization', `Bearer ${execToken}`);
+      const execRes = await api().get('/api/campaign').set('Authorization', `Bearer ${execToken}`);
       assert.equal(execRes.status, 200);
       assert.equal(execRes.body?.campaign?.status, 'closed');
       assert.equal(execRes.body?.campaign?.applicationsOpen, false);
@@ -622,7 +610,7 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
       const extraFields = {
         status: 'confirmed',
         isReadOnly: true,
-        unknownExtra: 'x'
+        unknownExtra: 'x',
       };
 
       // 1. PUT /api/campaign/draft
@@ -720,10 +708,21 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
       assert.deepEqual(setup.selectedRoomIds, ['room-a', 'room-b', 'room-c']);
       assert.ok(Array.isArray(setup.rooms));
       assert.equal(setup.rooms.length, 3);
-      assert.ok(setup.rooms.some((r) => r.id === 'room-a' && typeof r.name === 'string' && typeof r.location === 'string'));
+      assert.ok(
+        setup.rooms.some(
+          (r) => r.id === 'room-a' && typeof r.name === 'string' && typeof r.location === 'string'
+        )
+      );
       assert.ok(Array.isArray(setup.positions));
       assert.equal(setup.positions.length, 4);
-      assert.ok(setup.positions.some((p) => p.id === 'pos-content' && typeof p.title === 'string' && typeof p.department === 'string'));
+      assert.ok(
+        setup.positions.some(
+          (p) =>
+            p.id === 'pos-content' &&
+            typeof p.title === 'string' &&
+            typeof p.department === 'string'
+        )
+      );
       assert.ok(Array.isArray(setup.availableSlots));
       assert.equal(setup.availableSlots.length, 9);
       assert.ok(setup.availableSlots.includes('09:00-09:20'));
@@ -765,9 +764,9 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
             {
               id: 'u-int-content',
               positionIds: ['pos-content'],
-              availableSlots: ['09:00-09:20']
-            }
-          ]
+              availableSlots: ['09:00-09:20'],
+            },
+          ],
         });
 
       assert.equal(badDurationAndRoomsRes.status, 400);
@@ -780,7 +779,7 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
         .set('Authorization', `Bearer ${execToken}`)
         .send(
           buildValidInterviewSetupPayload({
-            selectedRoomIds: ['room-does-not-exist']
+            selectedRoomIds: ['room-does-not-exist'],
           })
         );
 
@@ -800,16 +799,18 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
               {
                 id: 'u-nonexistent-interviewer',
                 positionIds: ['pos-content'],
-                availableSlots: ['09:00-09:20']
-              }
-            ]
+                availableSlots: ['09:00-09:20'],
+              },
+            ],
           })
         );
 
       assert.equal(unknownInterviewerRes.status, 400);
       assertStandardError(unknownInterviewerRes.body, 'VALIDATION_ERROR');
       assert.ok(
-        Object.keys(unknownInterviewerRes.body.error.fields).some((k) => k.includes('interviewers')),
+        Object.keys(unknownInterviewerRes.body.error.fields).some((k) =>
+          k.includes('interviewers')
+        ),
         'Expected error.fields to report unknown interviewer ID'
       );
 
@@ -822,9 +823,9 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
               {
                 id: 'u-int-content',
                 positionIds: ['pos-does-not-exist'],
-                availableSlots: ['09:00-09:20']
-              }
-            ]
+                availableSlots: ['09:00-09:20'],
+              },
+            ],
           })
         );
 
@@ -846,9 +847,9 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
               {
                 id: 'u-int-content',
                 positionIds: ['pos-content'],
-                availableSlots: ['9am to 10am']
-              }
-            ]
+                availableSlots: ['9am to 10am'],
+              },
+            ],
           })
         );
 
@@ -876,14 +877,14 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
           {
             id: 'u-int-content',
             positionIds: ['pos-content'],
-            availableSlots: ['09:00-09:30', '09:30-10:00', '10:00-10:30']
+            availableSlots: ['09:00-09:30', '09:30-10:00', '10:00-10:30'],
           },
           {
             id: 'u-int-comms',
             positionIds: ['pos-comms', 'pos-design'],
-            availableSlots: ['09:00-09:30', '10:30-11:00']
-          }
-        ]
+            availableSlots: ['09:00-09:30', '10:30-11:00'],
+          },
+        ],
       };
 
       const studentRes = await api()
@@ -936,7 +937,7 @@ describe('02 — Campaigns & Interview Setup (C1, C3, C4, R1)', () => {
       assert.deepEqual(persistedContentIv?.availableSlots, [
         '09:00-09:30',
         '09:30-10:00',
-        '10:00-10:30'
+        '10:00-10:30',
       ]);
 
       const persistedCommsIv = persisted.interviewers.find((iv) => iv.id === 'u-int-comms');

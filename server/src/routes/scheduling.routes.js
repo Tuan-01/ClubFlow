@@ -1,19 +1,15 @@
 import { Router } from 'express';
 import { requireAuth, requireRole } from '../middleware/auth.js';
-import { AppError } from '../middleware/errorHandler.js';
 import {
   getSchedule,
   generateSchedule,
   saveSchedule,
   exportSchedule,
   updateAssignment,
-  confirmSchedule
+  confirmSchedule,
 } from '../services/scheduling.service.js';
 
 const router = Router();
-
-const notImplemented = (endpoint) => (_req, _res, next) =>
-  next(new AppError(501, 'NOT_IMPLEMENTED', `${endpoint} is not implemented yet.`));
 
 router.use(requireAuth, requireRole('executive'));
 
@@ -74,4 +70,3 @@ router.get('/', async (req, res, next) => {
 });
 
 export default router;
-

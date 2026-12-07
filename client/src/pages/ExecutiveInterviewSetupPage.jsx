@@ -79,7 +79,7 @@ function setupToFormState(setup) {
         positionIds: Array.isArray(iv.positionIds)
           ? iv.positionIds.filter((pid) => validPosIds.has(pid))
           : [],
-        availableSlots: Array.isArray(iv.availableSlots) ? [...iv.availableSlots] : []
+        availableSlots: Array.isArray(iv.availableSlots) ? [...iv.availableSlots] : [],
       }))
     : [];
 
@@ -89,7 +89,7 @@ function setupToFormState(setup) {
       ? setup.selectedRoomIds.filter((rid) => validRoomIds.has(rid))
       : [],
     interviewers,
-    slotOptions: buildSlotOptions(duration, setup?.availableSlots || [], interviewers)
+    slotOptions: buildSlotOptions(duration, setup?.availableSlots || [], interviewers),
   };
 }
 
@@ -119,9 +119,11 @@ function validateInterviewSetup(form, setup) {
       }
 
       if (!Array.isArray(iv.availableSlots) || iv.availableSlots.length === 0) {
-        errors[`interviewers[${idx}].availableSlots`] = `Select at least one available slot for ${iv.name}.`;
+        errors[`interviewers[${idx}].availableSlots`] =
+          `Select at least one available slot for ${iv.name}.`;
       } else if (iv.availableSlots.some((s) => !isValidSlotString(s))) {
-        errors[`interviewers[${idx}].availableSlots`] = 'All slots must use valid HH:MM-HH:MM format.';
+        errors[`interviewers[${idx}].availableSlots`] =
+          'All slots must use valid HH:MM-HH:MM format.';
       }
     });
   }
@@ -219,26 +221,25 @@ export function ExecutiveInterviewSetupPage() {
     );
     const nextOptions = [...new Set([...defaultGrid, ...customMatching])].sort();
     const nextInterviewers = form.interviewers.map((iv) => {
-      const matching = iv.availableSlots.filter(
-        (s) => slotDurationMinutesOf(s) === nextDuration
-      );
+      const matching = iv.availableSlots.filter((s) => slotDurationMinutesOf(s) === nextDuration);
       return {
         ...iv,
-        availableSlots: matching
+        availableSlots: matching,
       };
     });
     const nextForm = {
       ...form,
       slotDurationMinutes: nextDuration,
       interviewers: nextInterviewers,
-      slotOptions: nextOptions
+      slotOptions: nextOptions,
     };
     setForm(nextForm);
     setCustomSlotErrors({});
     setFormBanner({
       type: 'info',
       title: `Slot duration set to ${nextDuration} minutes`,
-      message: 'Time slot options were updated for the new interval. Confirm each interviewer’s selected slots below before saving.'
+      message:
+        'Time slot options were updated for the new interval. Confirm each interviewer’s selected slots below before saving.',
     });
     revalidateIfNeeded(nextForm);
   };
@@ -272,7 +273,7 @@ export function ExecutiveInterviewSetupPage() {
         ...iv,
         positionIds: exists
           ? iv.positionIds.filter((id) => id !== posId)
-          : [...iv.positionIds, posId]
+          : [...iv.positionIds, posId],
       };
     });
     const nextForm = { ...form, interviewers: nextInterviewers };
@@ -300,7 +301,7 @@ export function ExecutiveInterviewSetupPage() {
         : [...iv.availableSlots, slot].sort();
       return {
         ...iv,
-        availableSlots: nextSlots
+        availableSlots: nextSlots,
       };
     });
     const nextForm = { ...form, interviewers: nextInterviewers };
@@ -356,14 +357,14 @@ export function ExecutiveInterviewSetupPage() {
     if (!isValidSlotString(raw)) {
       setCustomSlotErrors((prev) => ({
         ...prev,
-        [iv.id]: 'Enter a valid time range in HH:MM-HH:MM format (end time after start time).'
+        [iv.id]: 'Enter a valid time range in HH:MM-HH:MM format (end time after start time).',
       }));
       return;
     }
     if (slotDurationMinutesOf(raw) !== form.slotDurationMinutes) {
       setCustomSlotErrors((prev) => ({
         ...prev,
-        [iv.id]: `Custom slot must match the selected ${form.slotDurationMinutes}-minute duration.`
+        [iv.id]: `Custom slot must match the selected ${form.slotDurationMinutes}-minute duration.`,
       }));
       return;
     }
@@ -383,7 +384,7 @@ export function ExecutiveInterviewSetupPage() {
     const nextForm = {
       ...form,
       slotOptions: nextOptions,
-      interviewers: nextInterviewers
+      interviewers: nextInterviewers,
     };
     setForm(nextForm);
     setCustomSlots((prev) => ({ ...prev, [iv.id]: '' }));
@@ -414,7 +415,7 @@ export function ExecutiveInterviewSetupPage() {
       setFormBanner({
         type: 'danger',
         title: 'Cannot save interview setup',
-        message: 'Please resolve the highlighted errors below.'
+        message: 'Please resolve the highlighted errors below.',
       });
       focusFirstError(clientErrors);
       return;
@@ -431,8 +432,8 @@ export function ExecutiveInterviewSetupPage() {
         interviewers: form.interviewers.map((iv) => ({
           id: iv.id,
           positionIds: iv.positionIds,
-          availableSlots: iv.availableSlots
-        }))
+          availableSlots: iv.availableSlots,
+        })),
       };
 
       const data = await apiClient.put('/api/interview-setup', payload, { token });
@@ -443,7 +444,8 @@ export function ExecutiveInterviewSetupPage() {
       setFormBanner({
         type: 'success',
         title: 'Interview setup saved',
-        message: 'Slot duration, interview rooms, interviewer positions, and available slots have been updated.'
+        message:
+          'Slot duration, interview rooms, interviewer positions, and available slots have been updated.',
       });
     } catch (err) {
       if (err instanceof ApiError && err.status === 409 && err.code === 'SCHEDULE_CONFIRMED') {
@@ -451,7 +453,8 @@ export function ExecutiveInterviewSetupPage() {
         setFormBanner({
           type: 'warning',
           title: 'Interview Setup Locked (Read-Only)',
-          message: err.message || 'The interview schedule is confirmed, so setup cannot be changed.'
+          message:
+            err.message || 'The interview schedule is confirmed, so setup cannot be changed.',
         });
       } else if (
         err instanceof ApiError &&
@@ -463,14 +466,16 @@ export function ExecutiveInterviewSetupPage() {
         setFormBanner({
           type: 'danger',
           title: 'Invalid interview setup',
-          message: err.message || 'Please fix the highlighted fields.'
+          message: err.message || 'Please fix the highlighted fields.',
         });
         focusFirstError(err.fields);
       } else {
         setFormBanner({
           type: 'danger',
           title: 'Unable to save setup',
-          message: err?.message || 'An error occurred while saving interview setup. Your selections have been kept.'
+          message:
+            err?.message ||
+            'An error occurred while saving interview setup. Your selections have been kept.',
         });
       }
     } finally {
@@ -486,12 +491,15 @@ export function ExecutiveInterviewSetupPage() {
           <div>
             <h1>Interview Setup</h1>
             <p className="page-subtitle">
-              Assign interviewers to campaign positions, manage available time slots, choose rooms, and set slot duration.
+              Assign interviewers to campaign positions, manage available time slots, choose rooms,
+              and set slot duration.
             </p>
           </div>
           {!isLoading && !loadError && setup && (
             <span className={isReadOnly ? 'badge badge-warning' : 'badge badge-info'}>
-              {isReadOnly ? 'Confirmed · Read-Only' : `Interview Date: ${setup.interviewDate || 'Not set'}`}
+              {isReadOnly
+                ? 'Confirmed · Read-Only'
+                : `Interview Date: ${setup.interviewDate || 'Not set'}`}
             </span>
           )}
         </div>
@@ -527,7 +535,8 @@ export function ExecutiveInterviewSetupPage() {
               <div className="alert-content">
                 <div className="alert-title">Interview Setup Locked (Schedule Confirmed)</div>
                 <p style={{ marginBottom: 0 }}>
-                  The interview schedule is confirmed in Step C9, so slot duration, rooms, and interviewer assignments are read-only.
+                  The interview schedule is confirmed in Step C9, so slot duration, rooms, and
+                  interviewer assignments are read-only.
                 </p>
               </div>
               <Link to="/executive/scheduling" className="btn btn-outline">
@@ -556,7 +565,9 @@ export function ExecutiveInterviewSetupPage() {
           <div className="stats-grid" aria-label="Interview setup counts">
             <div className="stat-card">
               <div className="stat-value">{(setup.rooms || []).length}</div>
-              <div className="stat-label">Available Rooms ({form.selectedRoomIds.length} selected)</div>
+              <div className="stat-label">
+                Available Rooms ({form.selectedRoomIds.length} selected)
+              </div>
             </div>
             <div className="stat-card">
               <div className="stat-value">{(setup.positions || []).length}</div>
@@ -585,13 +596,17 @@ export function ExecutiveInterviewSetupPage() {
               <section className="card" aria-labelledby="setup-duration-rooms-heading">
                 <h2 id="setup-duration-rooms-heading">Slot Duration &amp; Interview Rooms</h2>
                 <p className="text-muted">
-                  Set one uniform interview slot duration across the campaign and select rooms from the pre-configured list.
+                  Set one uniform interview slot duration across the campaign and select rooms from
+                  the pre-configured list.
                 </p>
 
                 <div className="form-grid-2">
                   <div className="form-group">
                     <label htmlFor="slot-duration-select">
-                      Campaign Slot Duration <span className="required-mark" aria-hidden="true">*</span>
+                      Campaign Slot Duration{' '}
+                      <span className="required-mark" aria-hidden="true">
+                        *
+                      </span>
                     </label>
                     <select
                       ref={registerFieldRef('slotDurationMinutes')}
@@ -601,7 +616,9 @@ export function ExecutiveInterviewSetupPage() {
                       onChange={handleDurationChange}
                       aria-invalid={Boolean(fieldErrors.slotDurationMinutes)}
                       aria-describedby={
-                        fieldErrors.slotDurationMinutes ? 'slotDurationMinutes-error' : 'slotDurationMinutes-hint'
+                        fieldErrors.slotDurationMinutes
+                          ? 'slotDurationMinutes-error'
+                          : 'slotDurationMinutes-hint'
                       }
                       disabled={isReadOnly || submitting}
                     >
@@ -624,11 +641,15 @@ export function ExecutiveInterviewSetupPage() {
                   <div className="form-group" style={{ marginBottom: 0 }}>
                     <fieldset
                       className="setup-fieldset"
-                      aria-describedby={fieldErrors.selectedRoomIds ? 'selectedRoomIds-error' : undefined}
+                      aria-describedby={
+                        fieldErrors.selectedRoomIds ? 'selectedRoomIds-error' : undefined
+                      }
                     >
                       <legend className="fieldset-legend">
                         Select Interview Rooms ({form.selectedRoomIds.length} selected){' '}
-                        <span className="required-mark" aria-hidden="true">*</span>
+                        <span className="required-mark" aria-hidden="true">
+                          *
+                        </span>
                       </legend>
                       <div className="checkbox-list">
                         {(setup.rooms || []).map((room, rIdx) => {
@@ -672,13 +693,21 @@ export function ExecutiveInterviewSetupPage() {
               </section>
 
               <section className="card" aria-labelledby="setup-interviewers-heading">
-                <h2 id="setup-interviewers-heading">Interviewer Assignments &amp; Available Slots</h2>
+                <h2 id="setup-interviewers-heading">
+                  Interviewer Assignments &amp; Available Slots
+                </h2>
                 <p className="text-muted">
-                  Assign each interviewer to one or more campaign positions and select their available interview slots.
+                  Assign each interviewer to one or more campaign positions and select their
+                  available interview slots.
                 </p>
 
                 {fieldErrors.interviewers && (
-                  <p id="interviewers-error" className="field-error" role="alert" style={{ marginBottom: '16px' }}>
+                  <p
+                    id="interviewers-error"
+                    className="field-error"
+                    role="alert"
+                    style={{ marginBottom: '16px' }}
+                  >
                     {fieldErrors.interviewers}
                   </p>
                 )}
@@ -704,10 +733,12 @@ export function ExecutiveInterviewSetupPage() {
                           </div>
                           <div className="header-actions">
                             <span className="badge badge-info">
-                              {iv.positionIds.length} position{iv.positionIds.length === 1 ? '' : 's'}
+                              {iv.positionIds.length} position
+                              {iv.positionIds.length === 1 ? '' : 's'}
                             </span>
                             <span className="badge badge-success">
-                              {iv.availableSlots.length} slot{iv.availableSlots.length === 1 ? '' : 's'}
+                              {iv.availableSlots.length} slot
+                              {iv.availableSlots.length === 1 ? '' : 's'}
                             </span>
                           </div>
                         </div>
@@ -721,10 +752,15 @@ export function ExecutiveInterviewSetupPage() {
                         <div className="form-group">
                           <fieldset
                             className="setup-fieldset"
-                            aria-describedby={fieldErrors[posErrKey] ? `iv-${ivIdx}-pos-error` : undefined}
+                            aria-describedby={
+                              fieldErrors[posErrKey] ? `iv-${ivIdx}-pos-error` : undefined
+                            }
                           >
                             <legend className="fieldset-legend">
-                              Assigned Positions <span className="required-mark" aria-hidden="true">*</span>
+                              Assigned Positions{' '}
+                              <span className="required-mark" aria-hidden="true">
+                                *
+                              </span>
                             </legend>
                             <div className="checkbox-grid">
                               {(setup.positions || []).map((pos, pIdx) => {
@@ -740,7 +776,9 @@ export function ExecutiveInterviewSetupPage() {
                                       id={`iv-${ivIdx}-pos-${pos.id}`}
                                       type="checkbox"
                                       checked={checked}
-                                      onChange={() => handleToggleInterviewerPosition(ivIdx, pos.id)}
+                                      onChange={() =>
+                                        handleToggleInterviewerPosition(ivIdx, pos.id)
+                                      }
                                       aria-invalid={Boolean(fieldErrors[posErrKey])}
                                       aria-describedby={
                                         fieldErrors[posErrKey] ? `iv-${ivIdx}-pos-error` : undefined
@@ -769,7 +807,9 @@ export function ExecutiveInterviewSetupPage() {
                           <div className="section-header-row" style={{ marginBottom: '8px' }}>
                             <span className="fieldset-legend" style={{ marginBottom: 0 }}>
                               Available Slots ({form.slotDurationMinutes} min){' '}
-                              <span className="required-mark" aria-hidden="true">*</span>
+                              <span className="required-mark" aria-hidden="true">
+                                *
+                              </span>
                             </span>
                             <div className="header-actions">
                               <button
@@ -793,7 +833,9 @@ export function ExecutiveInterviewSetupPage() {
 
                           <fieldset
                             className="setup-fieldset"
-                            aria-describedby={fieldErrors[slotsErrKey] ? `iv-${ivIdx}-slots-error` : undefined}
+                            aria-describedby={
+                              fieldErrors[slotsErrKey] ? `iv-${ivIdx}-slots-error` : undefined
+                            }
                           >
                             <legend className="sr-only">
                               Available interview time slots for {iv.name}
@@ -815,7 +857,9 @@ export function ExecutiveInterviewSetupPage() {
                                       onChange={() => handleToggleInterviewerSlot(ivIdx, slot)}
                                       aria-invalid={Boolean(fieldErrors[slotsErrKey])}
                                       aria-describedby={
-                                        fieldErrors[slotsErrKey] ? `iv-${ivIdx}-slots-error` : undefined
+                                        fieldErrors[slotsErrKey]
+                                          ? `iv-${ivIdx}-slots-error`
+                                          : undefined
                                       }
                                       disabled={isReadOnly || submitting}
                                     />
@@ -855,7 +899,9 @@ export function ExecutiveInterviewSetupPage() {
                                 placeholder="e.g. 13:30-13:50"
                                 aria-invalid={Boolean(customSlotErrors[iv.id])}
                                 aria-describedby={
-                                  customSlotErrors[iv.id] ? `iv-${ivIdx}-custom-slot-error` : undefined
+                                  customSlotErrors[iv.id]
+                                    ? `iv-${ivIdx}-custom-slot-error`
+                                    : undefined
                                 }
                                 disabled={isReadOnly || submitting}
                               />

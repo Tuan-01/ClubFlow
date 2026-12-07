@@ -10,7 +10,7 @@ const DEMO_ACCOUNTS = [
     role: 'Executive',
     email: 'exec@clubflow.test',
     password: 'exec-demo',
-    note: 'Campaign setup, review, scheduling, results'
+    note: 'Campaign setup, review, scheduling, results',
   },
   {
     key: 'studentA',
@@ -18,7 +18,7 @@ const DEMO_ACCOUNTS = [
     role: 'Applicant',
     email: 'studenta@clubflow.test',
     password: 'studenta-demo',
-    note: 'Owns seed applications A01 & A02'
+    note: 'Owns seed applications A01 & A02',
   },
   {
     key: 'studentB',
@@ -26,7 +26,7 @@ const DEMO_ACCOUNTS = [
     role: 'Applicant',
     email: 'studentb@clubflow.test',
     password: 'studentb-demo',
-    note: 'Owns seed application A03'
+    note: 'Owns seed application A03',
   },
   {
     key: 'int-content',
@@ -34,7 +34,7 @@ const DEMO_ACCOUNTS = [
     role: 'Interviewer',
     email: 'int-content@clubflow.test',
     password: 'int-content-demo',
-    note: 'Content Team interviews only'
+    note: 'Content Team interviews only',
   },
   {
     key: 'int-comms',
@@ -42,8 +42,8 @@ const DEMO_ACCOUNTS = [
     role: 'Interviewer',
     email: 'int-comms@clubflow.test',
     password: 'int-comms-demo',
-    note: 'Communications interviews only'
-  }
+    note: 'Communications interviews only',
+  },
 ];
 
 function validateLoginFields(email, password) {
@@ -147,12 +147,10 @@ export function LoginPage() {
       const data = await login({
         email: email.trim(),
         password,
-        signal: controller.signal
+        signal: controller.signal,
       });
       const destination =
-        returnPath && returnPath !== '/login'
-          ? returnPath
-          : getDefaultRouteForRole(data.user.role);
+        returnPath && returnPath !== '/login' ? returnPath : getDefaultRouteForRole(data.user.role);
       navigate(destination, { replace: true });
     } catch (err) {
       if (err && err.name === 'AbortError') return;
@@ -189,9 +187,7 @@ export function LoginPage() {
             </p>
           </div>
           {returnPath && (
-            <span className="badge badge-info badge-wrap">
-              Return to {returnPath}
-            </span>
+            <span className="badge badge-info badge-wrap">Return to {returnPath}</span>
           )}
         </div>
       </div>
@@ -203,11 +199,7 @@ export function LoginPage() {
             <p style={{ marginBottom: 0 }}>{sessionNotice}</p>
           </div>
           {authNotice && (
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={clearAuthNotice}
-            >
+            <button type="button" className="btn btn-outline" onClick={clearAuthNotice}>
               Dismiss
             </button>
           )}
@@ -258,7 +250,10 @@ export function LoginPage() {
           <form onSubmit={handleSubmit} noValidate>
             <div className="form-group">
               <label htmlFor="login-email">
-                Email address <span className="required-mark" aria-hidden="true">*</span>
+                Email address{' '}
+                <span className="required-mark" aria-hidden="true">
+                  *
+                </span>
               </label>
               <input
                 id="login-email"
@@ -281,7 +276,10 @@ export function LoginPage() {
 
             <div className="form-group">
               <label htmlFor="login-password">
-                Password <span className="required-mark" aria-hidden="true">*</span>
+                Password{' '}
+                <span className="required-mark" aria-hidden="true">
+                  *
+                </span>
               </label>
               <input
                 id="login-password"

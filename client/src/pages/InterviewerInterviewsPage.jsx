@@ -11,7 +11,13 @@ function formatInterviewDate(value) {
 }
 
 function recommendationLabel(value) {
-  return ({ recommend: 'Recommend', conditional: 'Recommend with reservations', not_recommend: 'Do not recommend' })[value] || value;
+  return (
+    {
+      recommend: 'Recommend',
+      conditional: 'Recommend with reservations',
+      not_recommend: 'Do not recommend',
+    }[value] || value
+  );
 }
 
 function AssessmentSummary({ assessment }) {
@@ -22,9 +28,18 @@ function AssessmentSummary({ assessment }) {
         <span className="badge badge-success">Completed</span>
       </div>
       <dl className="interviewer-assessment-details">
-        <div><dt>Recommendation</dt><dd>{recommendationLabel(assessment.recommendation)}</dd></div>
-        <div><dt>Score</dt><dd>{assessment.score} / 10</dd></div>
-        <div className="interviewer-feedback"><dt>Feedback</dt><dd>{assessment.feedback}</dd></div>
+        <div>
+          <dt>Recommendation</dt>
+          <dd>{recommendationLabel(assessment.recommendation)}</dd>
+        </div>
+        <div>
+          <dt>Score</dt>
+          <dd>{assessment.score} / 10</dd>
+        </div>
+        <div className="interviewer-feedback">
+          <dt>Feedback</dt>
+          <dd>{assessment.feedback}</dd>
+        </div>
       </dl>
     </section>
   );
@@ -49,7 +64,8 @@ function InterviewCard({ interview, onAssessmentSubmitted }) {
   }, [cvPreviewUrl]);
 
   const openCv = async () => {
-    const cvPath = interview.cvUrl || `/api/applications/${encodeURIComponent(interview.applicationId)}/cv`;
+    const cvPath =
+      interview.cvUrl || `/api/applications/${encodeURIComponent(interview.applicationId)}/cv`;
     if (openingCv) return;
     setOpeningCv(true);
     setCvError('');
@@ -73,11 +89,14 @@ function InterviewCard({ interview, onAssessmentSubmitted }) {
     setSubmitError('');
     setFieldErrors({});
     try {
-      const data = await apiClient.post(`/api/interviews/${encodeURIComponent(interview.id)}/assessment`, {
-        recommendation,
-        score: Number(score),
-        feedback: feedback.trim()
-      });
+      const data = await apiClient.post(
+        `/api/interviews/${encodeURIComponent(interview.id)}/assessment`,
+        {
+          recommendation,
+          score: Number(score),
+          feedback: feedback.trim(),
+        }
+      );
       const saved = data.assessment || null;
       setAssessment(saved);
       if (saved) onAssessmentSubmitted(interview.id, saved);
@@ -95,75 +114,165 @@ function InterviewCard({ interview, onAssessmentSubmitted }) {
         <div>
           <p className="interviewer-department">{interview.department || 'Department'}</p>
           <h2>{interview.applicantName}</h2>
-          <p className="text-muted">{interview.studentId || 'Student ID unavailable'} · Application {interview.applicationId}</p>
+          <p className="text-muted">
+            {interview.studentId || 'Student ID unavailable'} · Application{' '}
+            {interview.applicationId}
+          </p>
         </div>
-        <span className={`badge ${assessment ? 'badge-success' : 'badge-draft'}`}>{assessment ? 'Assessed' : 'Assessment pending'}</span>
+        <span className={`badge ${assessment ? 'badge-success' : 'badge-draft'}`}>
+          {assessment ? 'Assessed' : 'Assessment pending'}
+        </span>
       </div>
 
       <div className="interviewer-interview-meta">
-        <div><span>Position</span><strong>{interview.positionTitle}</strong></div>
-        <div><span>Date</span><strong>{formatInterviewDate(interview.date)}</strong></div>
-        <div><span>Time</span><strong>{interview.startTime} – {interview.endTime}</strong></div>
-        <div><span>Location</span><strong>{interview.roomName || 'Room to be announced'}</strong></div>
+        <div>
+          <span>Position</span>
+          <strong>{interview.positionTitle}</strong>
+        </div>
+        <div>
+          <span>Date</span>
+          <strong>{formatInterviewDate(interview.date)}</strong>
+        </div>
+        <div>
+          <span>Time</span>
+          <strong>
+            {interview.startTime} – {interview.endTime}
+          </strong>
+        </div>
+        <div>
+          <span>Location</span>
+          <strong>{interview.roomName || 'Room to be announced'}</strong>
+        </div>
       </div>
 
       <div className="interviewer-cv-action">
-        <div><strong>Candidate CV</strong><p className="text-muted">Only assigned interviewers can access this document.</p></div>
+        <div>
+          <strong>Candidate CV</strong>
+          <p className="text-muted">Only assigned interviewers can access this document.</p>
+        </div>
         <button type="button" className="btn btn-outline" onClick={openCv} disabled={openingCv}>
           {openingCv ? 'Opening CV...' : 'View CV'}
         </button>
       </div>
-      {cvError ? <p className="field-error" role="alert">{cvError}</p> : null}
+      {cvError ? (
+        <p className="field-error" role="alert">
+          {cvError}
+        </p>
+      ) : null}
       {cvPreviewUrl ? (
         <div className="cv-preview-box">
           <div className="cv-preview-bar">
-            <span className="text-muted">PDF Preview: {interview.applicantName} ({interview.applicationId})</span>
+            <span className="text-muted">
+              PDF Preview: {interview.applicantName} ({interview.applicationId})
+            </span>
             <div className="header-actions">
-              <a href={cvPreviewUrl} download={`${interview.applicationId}_CV.pdf`} className="btn btn-outline">Download PDF</a>
-              <button type="button" className="btn btn-outline" onClick={() => { URL.revokeObjectURL(cvPreviewUrl); setCvPreviewUrl(''); }}>Hide Preview</button>
+              <a
+                href={cvPreviewUrl}
+                download={`${interview.applicationId}_CV.pdf`}
+                className="btn btn-outline"
+              >
+                Download PDF
+              </a>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => {
+                  URL.revokeObjectURL(cvPreviewUrl);
+                  setCvPreviewUrl('');
+                }}
+              >
+                Hide Preview
+              </button>
             </div>
           </div>
-          <iframe title={`CV preview for ${interview.applicantName}`} src={cvPreviewUrl} className="cv-preview-frame" />
+          <iframe
+            title={`CV preview for ${interview.applicantName}`}
+            src={cvPreviewUrl}
+            className="cv-preview-frame"
+          />
         </div>
       ) : null}
 
-      {assessment ? <AssessmentSummary assessment={assessment} /> : (
+      {assessment ? (
+        <AssessmentSummary assessment={assessment} />
+      ) : (
         <form className="interviewer-assessment-form" onSubmit={submitAssessment}>
           <div className="interviewer-form-heading">
-            <div><h3>Interview assessment</h3><p className="text-muted">Submit one assessment for this interview.</p></div>
+            <div>
+              <h3>Interview assessment</h3>
+              <p className="text-muted">Submit one assessment for this interview.</p>
+            </div>
             <span className="badge badge-info">Required</span>
           </div>
 
           <div className="form-grid-2">
             <div className="form-group">
-              <label htmlFor={`recommendation-${interview.id}`}>Recommendation <span className="required-mark">*</span></label>
-              <select id={`recommendation-${interview.id}`} value={recommendation} onChange={(event) => setRecommendation(event.target.value)}>
+              <label htmlFor={`recommendation-${interview.id}`}>
+                Recommendation <span className="required-mark">*</span>
+              </label>
+              <select
+                id={`recommendation-${interview.id}`}
+                value={recommendation}
+                onChange={(event) => setRecommendation(event.target.value)}
+              >
                 <option value="recommend">Recommend</option>
                 <option value="conditional">Recommend with reservations</option>
                 <option value="not_recommend">Do not recommend</option>
               </select>
-              {fieldErrors.recommendation ? <p className="field-error">{fieldErrors.recommendation}</p> : null}
+              {fieldErrors.recommendation ? (
+                <p className="field-error">{fieldErrors.recommendation}</p>
+              ) : null}
             </div>
             <div className="form-group">
-              <label htmlFor={`score-${interview.id}`}>Interview score (1–10) <span className="required-mark">*</span></label>
-              <select id={`score-${interview.id}`} value={score} onChange={(event) => setScore(event.target.value)}>
-                {Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{value} / 10</option>)}
+              <label htmlFor={`score-${interview.id}`}>
+                Interview score (1–10) <span className="required-mark">*</span>
+              </label>
+              <select
+                id={`score-${interview.id}`}
+                value={score}
+                onChange={(event) => setScore(event.target.value)}
+              >
+                {Array.from({ length: 10 }, (_, index) => index + 1).map((value) => (
+                  <option key={value} value={value}>
+                    {value} / 10
+                  </option>
+                ))}
               </select>
               {fieldErrors.score ? <p className="field-error">{fieldErrors.score}</p> : null}
             </div>
           </div>
 
           <div className="form-group">
-            <label htmlFor={`feedback-${interview.id}`}>Interview feedback <span className="required-mark">*</span></label>
-            <textarea id={`feedback-${interview.id}`} rows="4" maxLength="1000" value={feedback} onChange={(event) => setFeedback(event.target.value)} placeholder="Write your observations and feedback (1–1000 characters)." aria-invalid={Boolean(fieldErrors.feedback)} />
+            <label htmlFor={`feedback-${interview.id}`}>
+              Interview feedback <span className="required-mark">*</span>
+            </label>
+            <textarea
+              id={`feedback-${interview.id}`}
+              rows="4"
+              maxLength="1000"
+              value={feedback}
+              onChange={(event) => setFeedback(event.target.value)}
+              placeholder="Write your observations and feedback (1–1000 characters)."
+              aria-invalid={Boolean(fieldErrors.feedback)}
+            />
             <p className="form-hint">{feedback.length} / 1000 characters</p>
             {fieldErrors.feedback ? <p className="field-error">{fieldErrors.feedback}</p> : null}
           </div>
 
-          {submitError ? <div className="alert alert-danger" role="alert">{submitError}</div> : null}
+          {submitError ? (
+            <div className="alert alert-danger" role="alert">
+              {submitError}
+            </div>
+          ) : null}
           <div className="interviewer-submit-row">
             <p className="form-hint">You cannot edit an assessment after submitting it.</p>
-            <button type="submit" className="btn btn-primary" disabled={submitting || !feedback.trim()}>{submitting ? 'Submitting...' : 'Submit assessment'}</button>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={submitting || !feedback.trim()}
+            >
+              {submitting ? 'Submitting...' : 'Submit assessment'}
+            </button>
           </div>
         </form>
       )}
@@ -181,13 +290,19 @@ export function InterviewerInterviewsPage() {
   const loadInterviews = useCallback((signal) => {
     setLoading(true);
     setError('');
-    apiClient.get('/api/interviews/mine', { signal })
+    apiClient
+      .get('/api/interviews/mine', { signal })
       .then((data) => {
         setScheduleConfirmed(Boolean(data.scheduleConfirmed));
         setInterviews(Array.isArray(data.interviews) ? data.interviews : []);
       })
-      .catch((err) => { if (err.name !== 'AbortError') setError(err.message || 'Unable to load your assigned interviews.'); })
-      .finally(() => { if (!signal.aborted) setLoading(false); });
+      .catch((err) => {
+        if (err.name !== 'AbortError')
+          setError(err.message || 'Unable to load your assigned interviews.');
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoading(false);
+      });
   }, []);
 
   useEffect(() => {
@@ -197,7 +312,9 @@ export function InterviewerInterviewsPage() {
   }, [loadInterviews, reload]);
 
   const updateAssessment = (interviewId, assessment) => {
-    setInterviews((current) => current.map((item) => item.id === interviewId ? { ...item, assessment } : item));
+    setInterviews((current) =>
+      current.map((item) => (item.id === interviewId ? { ...item, assessment } : item))
+    );
   };
 
   const assessedCount = interviews.filter((item) => item.assessment).length;
@@ -208,29 +325,71 @@ export function InterviewerInterviewsPage() {
         <div className="page-header-top">
           <div>
             <h1>My assigned interviews</h1>
-            <p className="page-subtitle">Review your interview schedule, access assigned candidates’ CVs, and submit assessments.</p>
+            <p className="page-subtitle">
+              Review your interview schedule, access assigned candidates’ CVs, and submit
+              assessments.
+            </p>
           </div>
-          <button type="button" className="btn btn-outline" onClick={() => setReload((value) => value + 1)} disabled={loading}>Refresh</button>
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => setReload((value) => value + 1)}
+            disabled={loading}
+          >
+            Refresh
+          </button>
         </div>
       </div>
 
-      {loading ? <LoadingState title="Loading assigned interviews" message="Fetching interviews assigned to your account..." /> : null}
-      {!loading && error ? <ErrorState title="Couldn't load interviews" message={error} onRetry={() => setReload((value) => value + 1)} /> : null}
+      {loading ? (
+        <LoadingState
+          title="Loading assigned interviews"
+          message="Fetching interviews assigned to your account..."
+        />
+      ) : null}
+      {!loading && error ? (
+        <ErrorState
+          title="Couldn't load interviews"
+          message={error}
+          onRetry={() => setReload((value) => value + 1)}
+        />
+      ) : null}
       {!loading && !error && !scheduleConfirmed ? (
-        <EmptyState title="Interview schedule not confirmed yet" message="Your assigned interviews will appear here after the Executive confirms the interview schedule." />
+        <EmptyState
+          title="Interview schedule not confirmed yet"
+          message="Your assigned interviews will appear here after the Executive confirms the interview schedule."
+        />
       ) : null}
       {!loading && !error && scheduleConfirmed && interviews.length === 0 ? (
-        <EmptyState title="No interviews assigned" message="There are currently no confirmed interviews assigned to your account. Please check again later." />
+        <EmptyState
+          title="No interviews assigned"
+          message="There are currently no confirmed interviews assigned to your account. Please check again later."
+        />
       ) : null}
       {!loading && !error && scheduleConfirmed && interviews.length > 0 ? (
         <>
           <section className="interviewer-summary" aria-label="Interview summary">
-            <div><strong>{interviews.length}</strong><span>Assigned interviews</span></div>
-            <div><strong>{assessedCount}</strong><span>Assessments submitted</span></div>
-            <div><strong>{interviews.length - assessedCount}</strong><span>Pending assessments</span></div>
+            <div>
+              <strong>{interviews.length}</strong>
+              <span>Assigned interviews</span>
+            </div>
+            <div>
+              <strong>{assessedCount}</strong>
+              <span>Assessments submitted</span>
+            </div>
+            <div>
+              <strong>{interviews.length - assessedCount}</strong>
+              <span>Pending assessments</span>
+            </div>
           </section>
           <div className="interviewer-interview-list">
-            {interviews.map((interview) => <InterviewCard key={interview.id} interview={interview} onAssessmentSubmitted={updateAssessment} />)}
+            {interviews.map((interview) => (
+              <InterviewCard
+                key={interview.id}
+                interview={interview}
+                onAssessmentSubmitted={updateAssessment}
+              />
+            ))}
           </div>
         </>
       ) : null}

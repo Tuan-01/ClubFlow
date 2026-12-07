@@ -47,5 +47,5 @@ export const env = Object.freeze({
   uploadDir,
   corsOrigins,
   jwtExpiresIn: '24h',
-  maxCvBytes: 5 * 1024 * 1024
+  maxCvBytes: 5 * 1024 * 1024,
 });

@@ -33,8 +33,6 @@ export async function closeDb() {
 }
 
 export async function loginAs(email, password) {
-  const res = await api()
-    .post('/api/auth/login')
-    .send({ email, password });
+  const res = await api().post('/api/auth/login').send({ email, password });
   return res.body?.token;
 }

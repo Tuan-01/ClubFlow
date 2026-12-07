@@ -1,12 +1,6 @@
-
 import { after, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  api,
-  resetAndSeed,
-  closeDb,
-  loginAs
-} from './helpers.js';
+import { api, resetAndSeed, closeDb, loginAs } from './helpers.js';
 
 let execToken;
 let contentToken;
@@ -35,7 +29,6 @@ after(async () => {
   await closeDb();
 });
 
-
 async function prepareConfirmedSchedule() {
   let response = await api()
     .post('/api/campaign/close')
@@ -47,7 +40,7 @@ async function prepareConfirmedSchedule() {
   for (const [applicationId, decision] of [
     ['A01', 'shortlisted'],
     ['A02', 'shortlisted'],
-    ['A07', 'rejected']
+    ['A07', 'rejected'],
   ]) {
     response = await api()
       .patch(`/api/applications/${applicationId}/decision`)
@@ -64,7 +57,7 @@ async function prepareConfirmedSchedule() {
       date: '2026-12-07',
       windowStart: '09:00',
       windowEnd: '12:00',
-      slotDurationMinutes: 20
+      slotDurationMinutes: 20,
     });
 
   assert.equal(response.status, 200);
@@ -139,7 +132,7 @@ describe('R8 — Interview assessment submission', () => {
       .send({
         recommendation: 'recommend',
         score: 8,
-        feedback: 'Good communication and technical knowledge.'
+        feedback: 'Good communication and technical knowledge.',
       });
 
     assert.equal(response.status, 409);
@@ -149,9 +142,7 @@ describe('R8 — Interview assessment submission', () => {
   it('should allow only the assigned interviewer to submit an assessment', async () => {
     const assignments = await prepareConfirmedSchedule();
 
-    const contentAssignment = assignments.find(
-      (item) => item.interviewerId === 'u-int-content'
-    );
+    const contentAssignment = assignments.find((item) => item.interviewerId === 'u-int-content');
 
     assert.ok(contentAssignment);
 
@@ -161,7 +152,7 @@ describe('R8 — Interview assessment submission', () => {
       .send({
         recommendation: 'recommend',
         score: 8,
-        feedback: 'Good communication and technical knowledge.'
+        feedback: 'Good communication and technical knowledge.',
       });
 
     assert.equal(response.status, 403);
@@ -170,16 +161,14 @@ describe('R8 — Interview assessment submission', () => {
   it('should allow an assigned interviewer to submit only one assessment', async () => {
     const assignments = await prepareConfirmedSchedule();
 
-    const contentAssignment = assignments.find(
-      (item) => item.interviewerId === 'u-int-content'
-    );
+    const contentAssignment = assignments.find((item) => item.interviewerId === 'u-int-content');
 
     assert.ok(contentAssignment);
 
     const assessment = {
       recommendation: 'recommend',
       score: 8,
-      feedback: 'Good communication and technical knowledge.'
+      feedback: 'Good communication and technical knowledge.',
     };
 
     const firstResponse = await api()
@@ -201,38 +190,34 @@ describe('R8 — Interview assessment submission', () => {
   it('should reject an invalid assessment score', async () => {
     const assignments = await prepareConfirmedSchedule();
 
-    const assignment = assignments.find(
-        (item) => item.interviewerId === 'u-int-content'
-    );
+    const assignment = assignments.find((item) => item.interviewerId === 'u-int-content');
 
     const response = await api()
-        .post(`/api/interviews/${assignment.id}/assessment`)
-        .set('Authorization', `Bearer ${contentToken}`)
-        .send({
+      .post(`/api/interviews/${assignment.id}/assessment`)
+      .set('Authorization', `Bearer ${contentToken}`)
+      .send({
         recommendation: 'recommend',
         score: 11,
-        feedback: 'Good communication.'
-        });
+        feedback: 'Good communication.',
+      });
 
     assert.equal(response.status, 400);
     assert.equal(response.body.code, 'VALIDATION_ERROR');
-    });
+  });
 
-    it('should reject blank assessment feedback', async () => {
+  it('should reject blank assessment feedback', async () => {
     const assignments = await prepareConfirmedSchedule();
 
-    const assignment = assignments.find(
-        (item) => item.interviewerId === 'u-int-content'
-    );
+    const assignment = assignments.find((item) => item.interviewerId === 'u-int-content');
 
     const response = await api()
-        .post(`/api/interviews/${assignment.id}/assessment`)
-        .set('Authorization', `Bearer ${contentToken}`)
-        .send({
+      .post(`/api/interviews/${assignment.id}/assessment`)
+      .set('Authorization', `Bearer ${contentToken}`)
+      .send({
         recommendation: 'recommend',
         score: 8,
-        feedback: '   '
-        });
+        feedback: '   ',
+      });
 
     assert.equal(response.status, 400);
     assert.equal(response.body.code, 'VALIDATION_ERROR');
@@ -243,29 +228,22 @@ describe('C11 — Executive results management', () => {
   async function publishAllResults() {
     await prepareConfirmedSchedule();
 
-    for (const applicationId of [
-        'A01', 'A02', 'A03', 'A04', 'A05', 'A06'
-    ]) {
-        const response = await api()
+    for (const applicationId of ['A01', 'A02', 'A03', 'A04', 'A05', 'A06']) {
+      const response = await api()
         .patch(`/api/results/${applicationId}`)
         .set('Authorization', `Bearer ${execToken}`)
         .send({ finalResult: 'pass' });
 
-        assert.equal(response.status, 200);
+      assert.equal(response.status, 200);
     }
 
-    return api()
-        .post('/api/results/publish')
-        .set('Authorization', `Bearer ${execToken}`)
-        .send({});
-  }  
-  
+    return api().post('/api/results/publish').set('Authorization', `Bearer ${execToken}`).send({});
+  }
+
   it('should return the initial pending results after schedule confirmation', async () => {
     await prepareConfirmedSchedule();
 
-    const response = await api()
-      .get('/api/results')
-      .set('Authorization', `Bearer ${execToken}`);
+    const response = await api().get('/api/results').set('Authorization', `Bearer ${execToken}`);
 
     assert.equal(response.status, 200);
     assert.equal(response.body.scheduleConfirmed, true);
@@ -285,7 +263,7 @@ describe('C11 — Executive results management', () => {
       .set('Authorization', `Bearer ${execToken}`)
       .send({
         finalResult: 'pass',
-        decisionNote: 'Strong interview performance.'
+        decisionNote: 'Strong interview performance.',
       });
 
     assert.equal(response.status, 200);
@@ -308,54 +286,52 @@ describe('C11 — Executive results management', () => {
   });
 
   it('should publish results and create notifications', async () => {
-  const response = await publishAllResults();
+    const response = await publishAllResults();
 
-  assert.equal(response.status, 200);
-  assert.equal(response.body.resultsPublished, true);
-  assert.equal(response.body.notifiedCount, 6);
-  assert.ok(response.body.publishedAt);
-});
+    assert.equal(response.status, 200);
+    assert.equal(response.body.resultsPublished, true);
+    assert.equal(response.body.notifiedCount, 6);
+    assert.ok(response.body.publishedAt);
+  });
 
-it('should return only the signed-in applicant notifications', async () => {
-  await publishAllResults();
+  it('should return only the signed-in applicant notifications', async () => {
+    await publishAllResults();
 
-  const response = await api()
-    .get('/api/notifications')
-    .set('Authorization', `Bearer ${studentToken}`);
+    const response = await api()
+      .get('/api/notifications')
+      .set('Authorization', `Bearer ${studentToken}`);
 
-  assert.equal(response.status, 200);
-  assert.equal(response.body.unreadCount, 2);
-  assert.equal(response.body.notifications.length, 2);
+    assert.equal(response.status, 200);
+    assert.equal(response.body.unreadCount, 2);
+    assert.equal(response.body.notifications.length, 2);
 
-  const applicationIds = response.body.notifications
-    .map((notification) => notification.applicationId)
-    .sort();
+    const applicationIds = response.body.notifications
+      .map((notification) => notification.applicationId)
+      .sort();
 
-  assert.deepEqual(applicationIds, ['A01', 'A02']);
-});
+    assert.deepEqual(applicationIds, ['A01', 'A02']);
+  });
 
   it('should allow an applicant to mark their notification as read', async () => {
     await publishAllResults();
 
     const listResponse = await api()
-        .get('/api/notifications')
-        .set('Authorization', `Bearer ${studentToken}`);
+      .get('/api/notifications')
+      .set('Authorization', `Bearer ${studentToken}`);
 
     const notificationId = listResponse.body.notifications[0].id;
 
     const readResponse = await api()
-        .patch(`/api/notifications/${notificationId}/read`)
-        .set('Authorization', `Bearer ${studentToken}`);
+      .patch(`/api/notifications/${notificationId}/read`)
+      .set('Authorization', `Bearer ${studentToken}`);
 
     assert.equal(readResponse.status, 200);
     assert.equal(readResponse.body.notification.isRead, true);
 
     const updatedList = await api()
-        .get('/api/notifications')
-        .set('Authorization', `Bearer ${studentToken}`);
+      .get('/api/notifications')
+      .set('Authorization', `Bearer ${studentToken}`);
 
     assert.equal(updatedList.body.unreadCount, 1);
   });
 });
-
-

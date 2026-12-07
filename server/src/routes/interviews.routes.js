@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import { requireAuth, requireRole } from '../middleware/auth.js';
-import { AppError } from '../middleware/errorHandler.js';
 import {
   getMyInterviews,
   submitAssessment,
@@ -8,13 +7,10 @@ import {
   updateFinalResult,
   publishResults,
   getNotifications,
-  markNotificationRead
+  markNotificationRead,
 } from '../services/interviews.service.js';
 
 const router = Router();
-
-const notImplemented = (endpoint) => (_req, _res, next) =>
-  next(new AppError(501, 'NOT_IMPLEMENTED', `${endpoint} is not implemented yet.`));
 
 router.get('/interviews/mine', requireAuth, requireRole('interviewer'), async (req, res, next) => {
   try {
@@ -31,11 +27,7 @@ router.post(
   requireRole('interviewer'),
   async (req, res, next) => {
     try {
-      const assessment = await submitAssessment(
-        req.params.id,
-        req.user.id,
-        req.body
-      );
+      const assessment = await submitAssessment(req.params.id, req.user.id, req.body);
 
       res.status(201).json({ assessment });
     } catch (error) {
@@ -59,10 +51,7 @@ router.patch(
   requireRole('executive'),
   async (req, res, next) => {
     try {
-      const result = await updateFinalResult(
-        req.params.applicationId,
-        req.body
-      );
+      const result = await updateFinalResult(req.params.applicationId, req.body);
 
       res.status(200).json(result);
     } catch (error) {
@@ -71,19 +60,14 @@ router.patch(
   }
 );
 
-router.post(
-  '/results/publish',
-  requireAuth,
-  requireRole('executive'),
-  async (req, res, next) => {
-    try {
-      const result = await publishResults();
-      res.status(200).json(result);
-    } catch (error) {
-      next(error);
-    }
+router.post('/results/publish', requireAuth, requireRole('executive'), async (req, res, next) => {
+  try {
+    const result = await publishResults();
+    res.status(200).json(result);
+  } catch (error) {
+    next(error);
   }
-);
+});
 
 router.get('/notifications', requireAuth, async (req, res, next) => {
   try {
@@ -94,21 +78,14 @@ router.get('/notifications', requireAuth, async (req, res, next) => {
   }
 });
 
-router.patch(
-  '/notifications/:id/read',
-  requireAuth,
-  async (req, res, next) => {
-    try {
-      const result = await markNotificationRead(
-        req.params.id,
-        req.user.id
-      );
+router.patch('/notifications/:id/read', requireAuth, async (req, res, next) => {
+  try {
+    const result = await markNotificationRead(req.params.id, req.user.id);
 
-      res.status(200).json(result);
-    } catch (error) {
-      next(error);
-    }
+    res.status(200).json(result);
+  } catch (error) {
+    next(error);
   }
-);
+});
 
 export default router;

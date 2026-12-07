@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { apiClient, getStoredToken, setStoredToken, setUnauthorizedHandler } from '../api/client';
 
 const AuthContext = createContext(null);
@@ -138,7 +146,7 @@ export function AuthProvider({ children }) {
       clearAuthNotice,
       login,
       logout,
-      retrySession
+      retrySession,
     }),
     [user, token, isLoading, sessionError, authNotice, clearAuthNotice, login, logout, retrySession]
   );

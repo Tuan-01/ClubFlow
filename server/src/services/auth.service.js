@@ -12,7 +12,7 @@ function formatPublicUser(row) {
     name: row.name,
     email: row.email,
     role: row.role,
-    studentId: row.student_id ?? null
+    studentId: row.student_id ?? null,
   };
 }
 

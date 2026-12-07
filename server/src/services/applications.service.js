@@ -13,12 +13,12 @@ export const ALLOWED_APPLICATION_SORT_COLUMNS = Object.freeze({
   submittedAt: 'a.submitted_at',
   applicantName: 'a.full_name',
   positionTitle: 'a.position_title',
-  status: 'a.screening_status'
+  status: 'a.screening_status',
 });
 
 const ALLOWED_SORT_ORDERS = Object.freeze({
   asc: 'ASC',
-  desc: 'DESC'
+  desc: 'DESC',
 });
 
 const CSV_HEADERS = [
@@ -32,7 +32,7 @@ const CSV_HEADERS = [
   'Position',
   'Department',
   'Status',
-  'Submitted At'
+  'Submitted At',
 ];
 
 function formatTimestamp(ts) {
@@ -65,7 +65,7 @@ function buildInterviewSummary(row) {
     startTime: row.assignment_start_time,
     endTime: row.assignment_end_time,
     roomName: row.room_name ?? null,
-    interviewerName: row.interviewer_name ?? null
+    interviewerName: row.interviewer_name ?? null,
   };
 }
 
@@ -83,7 +83,7 @@ function serializeApplicantListRow(row) {
     finalResult: published ? row.final_result : 'pending',
     resultPublishedAt: published
       ? formatTimestamp(row.result_published_at || row.campaign_results_published_at)
-      : null
+      : null,
   };
 }
 
@@ -102,7 +102,7 @@ function serializeExecutiveListRow(row) {
     yearOfStudy: row.year_of_study,
     submittedAt: formatTimestamp(row.submitted_at),
     screeningStatus: row.screening_status,
-    internalNote: row.internal_note ?? ''
+    internalNote: row.internal_note ?? '',
   };
 }
 
@@ -127,7 +127,7 @@ function serializeApplicationDetail(row, { includeInternalNote }) {
     cvFileSizeBytes: row.cv_file_size_bytes,
     cvUrl: `/api/applications/${row.id}/cv`,
     submittedAt: formatTimestamp(row.submitted_at),
-    screeningStatus: row.screening_status
+    screeningStatus: row.screening_status,
   };
 
   if (includeInternalNote) {
@@ -158,7 +158,7 @@ const APPLICATION_QUERY_KEYS = [
   'sortBy',
   'sortOrder',
   'page',
-  'pageSize'
+  'pageSize',
 ];
 
 function assertValidQueryParamTypes(query = {}) {
@@ -226,7 +226,7 @@ function buildFilterQueryParts(query = {}, campaignId) {
   return {
     whereClause: conditions.join(' AND '),
     params,
-    orderByClause: `${sortColumn} ${sortDirection}, a.id ASC`
+    orderByClause: `${sortColumn} ${sortDirection}, a.id ASC`,
   };
 }
 
@@ -241,7 +241,10 @@ async function findActiveCampaignRow(client = pool) {
   return rows[0] || null;
 }
 
-export async function computeApplicationStatistics(client = pool, campaignId = DEFAULT_CAMPAIGN_ID) {
+export async function computeApplicationStatistics(
+  client = pool,
+  campaignId = DEFAULT_CAMPAIGN_ID
+) {
   const { rows } = await client.query(
     `SELECT
        COUNT(*)::int AS total_applications,
@@ -260,7 +263,7 @@ export async function computeApplicationStatistics(client = pool, campaignId = D
     uniqueApplicants: stats.unique_applicants ?? 0,
     pendingReview: stats.pending_review ?? 0,
     shortlisted: stats.shortlisted ?? 0,
-    rejected: stats.rejected ?? 0
+    rejected: stats.rejected ?? 0,
   };
 }
 
@@ -303,7 +306,7 @@ export async function listMyApplications(user) {
   );
 
   return {
-    applications: rows.map(serializeApplicantListRow)
+    applications: rows.map(serializeApplicantListRow),
   };
 }
 
@@ -321,10 +324,10 @@ export async function listApplicationsForExecutive(query = {}) {
         uniqueApplicants: 0,
         pendingReview: 0,
         shortlisted: 0,
-        rejected: 0
+        rejected: 0,
       },
       pagination: { page: 1, pageSize, totalItems: 0, totalPages: 0 },
-      applications: []
+      applications: [],
     };
   }
 
@@ -355,7 +358,7 @@ export async function listApplicationsForExecutive(query = {}) {
        ORDER BY ${orderByClause}
        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, pageSize, offset]
-    )
+    ),
   ]);
 
   const totalItems = countResult.rows[0]?.total ?? 0;
@@ -367,9 +370,9 @@ export async function listApplicationsForExecutive(query = {}) {
       page,
       pageSize,
       totalItems,
-      totalPages
+      totalPages,
     },
-    applications: listResult.rows.map(serializeExecutiveListRow)
+    applications: listResult.rows.map(serializeExecutiveListRow),
   };
 }
 
@@ -416,7 +419,7 @@ export async function exportApplicationsCsv(query = {}) {
         row.position_title,
         row.department,
         row.screening_status,
-        formatTimestamp(row.submitted_at)
+        formatTimestamp(row.submitted_at),
       ]
         .map(csvEscape)
         .join(',')
@@ -487,7 +490,11 @@ async function loadAuthorizedApplicationRow(applicationId, user) {
 
   if (user.role === 'applicant') {
     if (row.applicant_id !== user.id) {
-      throw new AppError(403, 'FORBIDDEN', 'You do not have permission to access this application.');
+      throw new AppError(
+        403,
+        'FORBIDDEN',
+        'You do not have permission to access this application.'
+      );
     }
     return row;
   }
@@ -506,8 +513,8 @@ export async function getApplicationById(applicationId, user) {
   const row = await loadAuthorizedApplicationRow(applicationId, user);
   return {
     application: serializeApplicationDetail(row, {
-      includeInternalNote: user.role === 'executive'
-    })
+      includeInternalNote: user.role === 'executive',
+    }),
   };
 }
 
@@ -531,16 +538,12 @@ export async function getApplicationCv(applicationId, user) {
 
   return {
     buffer,
-    fileName: safeBaseName || `${row.id}.pdf`
+    fileName: safeBaseName || `${row.id}.pdf`,
   };
 }
 
 function normalizeAvailabilitySlots(rawSlots) {
-  const list = Array.isArray(rawSlots)
-    ? rawSlots
-    : typeof rawSlots === 'string'
-      ? [rawSlots]
-      : [];
+  const list = Array.isArray(rawSlots) ? rawSlots : typeof rawSlots === 'string' ? [rawSlots] : [];
 
   const cleaned = list
     .filter((item) => typeof item === 'string')
@@ -557,21 +560,15 @@ export async function submitApplication(user, rawBody = {}, file) {
   }
 
   const [positionsResult, setupResult] = await Promise.all([
-    pool.query(
-      'SELECT id, title, department FROM positions WHERE campaign_id = $1',
-      [campaign.id]
-    ),
-    pool.query(
-      'SELECT available_slots FROM interview_setups WHERE campaign_id = $1',
-      [campaign.id]
-    )
+    pool.query('SELECT id, title, department FROM positions WHERE campaign_id = $1', [campaign.id]),
+    pool.query('SELECT available_slots FROM interview_setups WHERE campaign_id = $1', [
+      campaign.id,
+    ]),
   ]);
 
   const positionsById = new Map(positionsResult.rows.map((p) => [p.id, p]));
   const allowedClubSlots = new Set(
-    Array.isArray(setupResult.rows[0]?.available_slots)
-      ? setupResult.rows[0].available_slots
-      : []
+    Array.isArray(setupResult.rows[0]?.available_slots) ? setupResult.rows[0].available_slots : []
   );
 
   const positionId = normalizeStringParam(rawBody.positionId);
@@ -665,7 +662,7 @@ export async function submitApplication(user, rawBody = {}, file) {
         'DUPLICATE_APPLICATION',
         'You have already submitted an application for this position.',
         {
-          positionId: `An existing application (${existingId}) already exists for ${position.title}.`
+          positionId: `An existing application (${existingId}) already exists for ${position.title}.`,
         }
       );
     }
@@ -681,7 +678,8 @@ export async function submitApplication(user, rawBody = {}, file) {
     const applicationId = `A${String(nextNum).padStart(2, '0')}`;
 
     const storageKey = await saveValidatedPdf(file.buffer);
-    const safeDisplayName = path.basename(file.originalname || `${studentId}_CV.pdf`) || `${studentId}_CV.pdf`;
+    const safeDisplayName =
+      path.basename(file.originalname || `${studentId}_CV.pdf`) || `${studentId}_CV.pdf`;
 
     try {
       const insertResult = await client.query(
@@ -722,7 +720,7 @@ export async function submitApplication(user, rawBody = {}, file) {
           JSON.stringify(availabilitySlots),
           safeDisplayName,
           storageKey,
-          file.buffer.length
+          file.buffer.length,
         ]
       );
 
@@ -731,7 +729,7 @@ export async function submitApplication(user, rawBody = {}, file) {
         results_published: campaign.results_published,
         campaign_results_published_at: campaign.results_published_at,
         schedule_status: null,
-        assignment_id: null
+        assignment_id: null,
       };
     } catch (err) {
       await fs.rm(resolveStoredPdfPath(storageKey), { force: true }).catch(() => {});
@@ -740,7 +738,7 @@ export async function submitApplication(user, rawBody = {}, file) {
   });
 
   return {
-    application: serializeApplicationDetail(createdRow, { includeInternalNote: false })
+    application: serializeApplicationDetail(createdRow, { includeInternalNote: false }),
   };
 }
 
@@ -764,14 +762,14 @@ export async function updateApplicationNote(applicationId, internalNote) {
       throw new AppError(404, 'NOT_FOUND', `Application ${applicationId} was not found.`);
     }
 
-    await client.query(
-      'UPDATE applications SET internal_note = $1 WHERE id = $2',
-      [internalNote, applicationId]
-    );
+    await client.query('UPDATE applications SET internal_note = $1 WHERE id = $2', [
+      internalNote,
+      applicationId,
+    ]);
 
     const updatedRow = await loadApplicationDetailRow(client, applicationId);
     return {
-      application: serializeApplicationDetail(updatedRow, { includeInternalNote: true })
+      application: serializeApplicationDetail(updatedRow, { includeInternalNote: true }),
     };
   });
 }
@@ -796,19 +794,19 @@ export async function updateApplicationDecision(applicationId, decision) {
       throw new AppError(404, 'NOT_FOUND', `Application ${applicationId} was not found.`);
     }
 
-    await client.query(
-      'UPDATE applications SET screening_status = $1 WHERE id = $2',
-      [decision, applicationId]
-    );
+    await client.query('UPDATE applications SET screening_status = $1 WHERE id = $2', [
+      decision,
+      applicationId,
+    ]);
 
     const [updatedRow, statistics] = await Promise.all([
       loadApplicationDetailRow(client, applicationId),
-      computeApplicationStatistics(client, existing.campaign_id)
+      computeApplicationStatistics(client, existing.campaign_id),
     ]);
 
     return {
       application: serializeApplicationDetail(updatedRow, { includeInternalNote: true }),
-      statistics
+      statistics,
     };
   });
 }

@@ -6,7 +6,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 const ROLE_LABELS = {
   executive: 'Executive',
   applicant: 'Applicant',
-  interviewer: 'Interviewer'
+  interviewer: 'Interviewer',
 };
 
 function getInitials(name) {

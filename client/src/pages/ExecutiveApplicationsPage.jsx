@@ -10,14 +10,14 @@ const EMPTY_STATISTICS = {
   uniqueApplicants: 0,
   pendingReview: 0,
   shortlisted: 0,
-  rejected: 0
+  rejected: 0,
 };
 
 const EMPTY_PAGINATION = {
   page: 1,
   pageSize: 5,
   totalItems: 0,
-  totalPages: 0
+  totalPages: 0,
 };
 
 const SORT_OPTIONS = [
@@ -25,14 +25,19 @@ const SORT_OPTIONS = [
   { value: 'submittedAt:asc', label: 'Oldest first', sortBy: 'submittedAt', sortOrder: 'asc' },
   { value: 'applicantName:asc', label: 'Name (A–Z)', sortBy: 'applicantName', sortOrder: 'asc' },
   { value: 'applicantName:desc', label: 'Name (Z–A)', sortBy: 'applicantName', sortOrder: 'desc' },
-  { value: 'positionTitle:asc', label: 'Position (A–Z)', sortBy: 'positionTitle', sortOrder: 'asc' },
-  { value: 'status:asc', label: 'Status', sortBy: 'status', sortOrder: 'asc' }
+  {
+    value: 'positionTitle:asc',
+    label: 'Position (A–Z)',
+    sortBy: 'positionTitle',
+    sortOrder: 'asc',
+  },
+  { value: 'status:asc', label: 'Status', sortBy: 'status', sortOrder: 'asc' },
 ];
 
 const STATUS_META = {
   submitted: { label: 'Pending Review', badgeClass: 'badge badge-draft' },
   shortlisted: { label: 'Shortlisted', badgeClass: 'badge badge-success' },
-  rejected: { label: 'Rejected', badgeClass: 'badge badge-danger' }
+  rejected: { label: 'Rejected', badgeClass: 'badge badge-danger' },
 };
 
 function getStatusMeta(status) {
@@ -214,13 +219,13 @@ export function ExecutiveApplicationsPage() {
       sortBy: activeSort.sortBy,
       sortOrder: activeSort.sortOrder,
       page,
-      pageSize
+      pageSize,
     });
 
     apiClient
       .get(`/api/applications?${params.toString()}`, {
         token,
-        signal: controller.signal
+        signal: controller.signal,
       })
       .then((data) => {
         const nextApps = Array.isArray(data?.applications) ? data.applications : [];
@@ -229,7 +234,7 @@ export function ExecutiveApplicationsPage() {
           page,
           pageSize,
           totalItems: nextApps.length,
-          totalPages: nextApps.length > 0 ? 1 : 0
+          totalPages: nextApps.length > 0 ? 1 : 0,
         };
 
         setApplications(nextApps);
@@ -266,7 +271,7 @@ export function ExecutiveApplicationsPage() {
     activeSort.sortOrder,
     page,
     pageSize,
-    reloadCount
+    reloadCount,
   ]);
 
   // Fetch selected application details for the review drawer
@@ -291,7 +296,7 @@ export function ExecutiveApplicationsPage() {
     apiClient
       .get(`/api/applications/${encodeURIComponent(selectedId)}`, {
         token,
-        signal: controller.signal
+        signal: controller.signal,
       })
       .then((data) => {
         const loaded = data?.application || null;
@@ -329,17 +334,12 @@ export function ExecutiveApplicationsPage() {
 
   const siblingApplications = useMemo(() => {
     if (!detail) return [];
-    return applications.filter(
-      (app) => app.studentId === detail.studentId && app.id !== detail.id
-    );
+    return applications.filter((app) => app.studentId === detail.studentId && app.id !== detail.id);
   }, [applications, detail]);
 
   const isReadOnly = Boolean(campaign?.isReadOnly || campaign?.status === 'confirmed');
   const isTrueEmpty =
-    hasLoadedOnce &&
-    !loadError &&
-    statistics.totalApplications === 0 &&
-    applications.length === 0;
+    hasLoadedOnce && !loadError && statistics.totalApplications === 0 && applications.length === 0;
   const hasActiveFilters =
     debouncedSearch.trim() !== '' ||
     searchInput.trim() !== '' ||
@@ -390,7 +390,7 @@ export function ExecutiveApplicationsPage() {
         title: 'Applications locked (Schedule Confirmed)',
         message:
           err.message ||
-          'The interview schedule is confirmed, so screening decisions and notes are now read-only.'
+          'The interview schedule is confirmed, so screening decisions and notes are now read-only.',
       });
       return;
     }
@@ -400,7 +400,7 @@ export function ExecutiveApplicationsPage() {
     setActionBanner({
       type: 'danger',
       title: 'Action failed',
-      message: err?.message || fallbackMessage
+      message: err?.message || fallbackMessage,
     });
   };
 
@@ -430,16 +430,14 @@ export function ExecutiveApplicationsPage() {
         setNoteDraft(updated.internalNote ?? '');
         setApplications((prev) =>
           prev.map((item) =>
-            item.id === updated.id
-              ? { ...item, internalNote: updated.internalNote ?? '' }
-              : item
+            item.id === updated.id ? { ...item, internalNote: updated.internalNote ?? '' } : item
           )
         );
       }
       setActionBanner({
         type: 'success',
         title: 'Internal note saved',
-        message: `Updated Executive note for application ${detail.id} (${detail.fullName}).`
+        message: `Updated Executive note for application ${detail.id} (${detail.fullName}).`,
       });
     } catch (err) {
       handleMutationError(err, 'Unable to save internal note.');
@@ -502,7 +500,7 @@ export function ExecutiveApplicationsPage() {
               ? {
                   ...item,
                   screeningStatus: updated.screeningStatus,
-                  internalNote: updated.internalNote ?? item.internalNote
+                  internalNote: updated.internalNote ?? item.internalNote,
                 }
               : item
           )
@@ -516,7 +514,7 @@ export function ExecutiveApplicationsPage() {
       setActionBanner({
         type: 'success',
         title: `Application ${updated?.id || detail.id} marked ${label}`,
-        message: `${updated?.fullName || detail.fullName} (${updated?.positionTitle || detail.positionTitle}) is now ${label}. Other applications remain unchanged.`
+        message: `${updated?.fullName || detail.fullName} (${updated?.positionTitle || detail.positionTitle}) is now ${label}. Other applications remain unchanged.`,
       });
     } catch (err) {
       handleMutationError(err, 'Unable to record screening decision.');
@@ -537,11 +535,11 @@ export function ExecutiveApplicationsPage() {
         positionId,
         status: statusFilter,
         sortBy: activeSort.sortBy,
-        sortOrder: activeSort.sortOrder
+        sortOrder: activeSort.sortOrder,
       });
       const blob = await apiClient.get(`/api/applications/export?${params.toString()}`, {
         token,
-        responseType: 'blob'
+        responseType: 'blob',
       });
 
       const downloadUrl = URL.createObjectURL(blob);
@@ -556,13 +554,13 @@ export function ExecutiveApplicationsPage() {
       setActionBanner({
         type: 'info',
         title: 'CSV exported',
-        message: 'Filtered applications exported to applications.csv.'
+        message: 'Filtered applications exported to applications.csv.',
       });
     } catch (err) {
       setActionBanner({
         type: 'danger',
         title: 'Export failed',
-        message: err?.message || 'Unable to export applications CSV.'
+        message: err?.message || 'Unable to export applications CSV.',
       });
     } finally {
       setIsExportingCsv(false);
@@ -586,7 +584,7 @@ export function ExecutiveApplicationsPage() {
       const blob = await apiClient.get(cvPath, {
         token,
         responseType: 'blob',
-        signal: controller.signal
+        signal: controller.signal,
       });
       if (controller.signal.aborted || selectedIdRef.current !== targetId) return;
       if (cvObjectUrlRef.current) {
@@ -602,7 +600,7 @@ export function ExecutiveApplicationsPage() {
       setActionBanner({
         type: 'danger',
         title: 'CV unavailable',
-        message: err?.message || 'Unable to load the attached PDF CV.'
+        message: err?.message || 'Unable to load the attached PDF CV.',
       });
     } finally {
       if (cvAbortRef.current === controller) {
@@ -624,7 +622,8 @@ export function ExecutiveApplicationsPage() {
       setActionBanner({
         type: 'info',
         title: 'Applications closed',
-        message: 'New applicant submissions are now closed while you complete review and scheduling.'
+        message:
+          'New applicant submissions are now closed while you complete review and scheduling.',
       });
     } catch (err) {
       handleMutationError(err, 'Unable to close campaign applications.');
@@ -639,7 +638,8 @@ export function ExecutiveApplicationsPage() {
   const currentPage = pagination?.page ?? page;
   const totalPages = pagination?.totalPages ?? 0;
   const rangeStart = totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-  const rangeEnd = totalItems === 0 ? 0 : Math.min(totalItems, rangeStart + applications.length - 1);
+  const rangeEnd =
+    totalItems === 0 ? 0 : Math.min(totalItems, rangeStart + applications.length - 1);
 
   return (
     <Layout title="Application Review" topbarLabel="Executive · Step C7">
@@ -655,7 +655,9 @@ export function ExecutiveApplicationsPage() {
           </div>
 
           <div className="header-actions">
-            {campaignBadge && <span className={campaignBadge.className}>{campaignBadge.label}</span>}
+            {campaignBadge && (
+              <span className={campaignBadge.className}>{campaignBadge.label}</span>
+            )}
 
             {campaign &&
               campaign.status === 'published' &&
@@ -689,7 +691,9 @@ export function ExecutiveApplicationsPage() {
                 type="button"
                 className="btn btn-primary"
                 disabled
-                aria-describedby={!canSchedule && !isLoading && !loadError ? 'scheduling-gate-hint' : undefined}
+                aria-describedby={
+                  !canSchedule && !isLoading && !loadError ? 'scheduling-gate-hint' : undefined
+                }
               >
                 Continue to Interview Scheduling
               </button>
@@ -726,7 +730,8 @@ export function ExecutiveApplicationsPage() {
               <div className="alert-content">
                 <div className="alert-title">Applications Locked (Schedule Confirmed)</div>
                 <p style={{ marginBottom: 0 }}>
-                  The interview schedule has been confirmed in Step C9. Screening decisions and internal notes are now read-only.
+                  The interview schedule has been confirmed in Step C9. Screening decisions and
+                  internal notes are now read-only.
                 </p>
               </div>
               <Link to="/executive/scheduling" className="btn btn-outline">
@@ -992,11 +997,7 @@ export function ExecutiveApplicationsPage() {
 
                 {/* Side-by-Side Review Drawer */}
                 {selectedId && (
-                  <aside
-                    ref={drawerRef}
-                    className="drawer-panel"
-                    aria-labelledby="drawer-heading"
-                  >
+                  <aside ref={drawerRef} className="drawer-panel" aria-labelledby="drawer-heading">
                     <div className="drawer-header">
                       <div className="drawer-header-text">
                         <h2 id="drawer-heading">
@@ -1107,7 +1108,9 @@ export function ExecutiveApplicationsPage() {
                           {cvPreviewUrl && cvPreviewId === detail.id && (
                             <div className="cv-preview-box">
                               <div className="cv-preview-bar">
-                                <span className="applicant-meta">PDF Preview: {detail.cvFileName}</span>
+                                <span className="applicant-meta">
+                                  PDF Preview: {detail.cvFileName}
+                                </span>
                                 <div className="header-actions">
                                   <a
                                     href={cvPreviewUrl}
@@ -1154,7 +1157,9 @@ export function ExecutiveApplicationsPage() {
                               placeholder="Add screening notes for the recruitment team..."
                               aria-invalid={Boolean(noteError)}
                               aria-describedby={
-                                noteError ? 'drawer-note-error drawer-note-hint' : 'drawer-note-hint'
+                                noteError
+                                  ? 'drawer-note-error drawer-note-hint'
+                                  : 'drawer-note-hint'
                               }
                             />
                             <p id="drawer-note-hint" className="form-hint">
