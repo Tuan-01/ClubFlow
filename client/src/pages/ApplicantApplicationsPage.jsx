@@ -137,6 +137,13 @@ export function ApplicantApplicationDetailPage() {
   const [error, setError] = useState(null);
   const [cvError, setCvError] = useState('');
   const [cvLoading, setCvLoading] = useState(false);
+  const [cvPreviewUrl, setCvPreviewUrl] = useState('');
+
+  useEffect(() => {
+    return () => {
+      if (cvPreviewUrl) URL.revokeObjectURL(cvPreviewUrl);
+    };
+  }, [cvPreviewUrl]);
 
   const loadApplication = useCallback((signal) => {
     setLoading(true);
@@ -159,9 +166,10 @@ export function ApplicantApplicationDetailPage() {
     setCvError('');
     try {
       const file = await apiClient.get(application.cvUrl, { responseType: 'blob' });
+      if (cvPreviewUrl) URL.revokeObjectURL(cvPreviewUrl);
       const url = URL.createObjectURL(file);
+      setCvPreviewUrl(url);
       window.open(url, '_blank', 'noopener,noreferrer');
-      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (err) {
       setCvError(err.message || 'Unable to open the CV.');
     } finally {
@@ -218,6 +226,18 @@ export function ApplicantApplicationDetailPage() {
               <h2>Submitted CV</h2>
               <div className="applicant-cv-row"><div><strong>{application.cvFileName || 'CV attachment'}</strong><p className="text-muted">{application.cvFileSizeBytes ? `${(application.cvFileSizeBytes / (1024 * 1024)).toFixed(2)} MB` : 'PDF document'}</p></div><button type="button" className="btn btn-outline" onClick={openCv} disabled={!application.cvUrl || cvLoading}>{cvLoading ? 'Opening...' : 'View CV'}</button></div>
               {cvError ? <p className="field-error" role="alert">{cvError}</p> : null}
+              {cvPreviewUrl ? (
+                <div className="cv-preview-box">
+                  <div className="cv-preview-bar">
+                    <span className="text-muted">PDF Preview: {application.cvFileName || 'CV.pdf'}</span>
+                    <div className="header-actions">
+                      <a href={cvPreviewUrl} download={application.cvFileName || `${application.id}_CV.pdf`} className="btn btn-outline">Download PDF</a>
+                      <button type="button" className="btn btn-outline" onClick={() => { URL.revokeObjectURL(cvPreviewUrl); setCvPreviewUrl(''); }}>Hide Preview</button>
+                    </div>
+                  </div>
+                  <iframe title={`CV preview for ${application.fullName}`} src={cvPreviewUrl} className="cv-preview-frame" />
+                </div>
+              ) : null}
             </article>
             <article className="card applicant-detail-wide">
               <h2>Interview availability submitted</h2>

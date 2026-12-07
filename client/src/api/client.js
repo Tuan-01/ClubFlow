@@ -1,5 +1,11 @@
 const TOKEN_STORAGE_KEY = 'clubflow_auth_token';
 
+let unauthorizedHandler = null;
+
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = typeof handler === 'function' ? handler : null;
+}
+
 /**
  * Structured API error matching the ClubFlow contract envelope:
  * { error: { code, message, fields } }
@@ -108,10 +114,22 @@ export async function apiRequest(path, options = {}) {
     }
 
     const errPayload = parsed && parsed.error ? parsed.error : null;
+    const message =
+      errPayload?.message || response.statusText || 'An unexpected server error occurred.';
+
+    if (
+      response.status === 401 &&
+      resolvedToken &&
+      url !== '/api/auth/login' &&
+      url !== '/api/auth/logout'
+    ) {
+      unauthorizedHandler?.(message);
+    }
+
     throw new ApiError({
       status: response.status,
       code: errPayload?.code || `HTTP_${response.status}`,
-      message: errPayload?.message || response.statusText || 'An unexpected server error occurred.',
+      message,
       fields: errPayload?.fields || {}
     });
   }

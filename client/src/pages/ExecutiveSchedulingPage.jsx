@@ -162,6 +162,7 @@ export function ExecutiveSchedulingPage() {
   const [isConfirming, setIsConfirming] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [confirmError, setConfirmError] = useState('');
+  const [confirmFieldErrors, setConfirmFieldErrors] = useState({});
 
   /* ---- Feedback ---- */
   const [actionBanner, setActionBanner] = useState(null);
@@ -554,11 +555,13 @@ export function ExecutiveSchedulingPage() {
   const openConfirmDialog = () => {
     setShowConfirmDialog(true);
     setConfirmError('');
+    setConfirmFieldErrors({});
   };
 
   const closeConfirmDialog = () => {
     setShowConfirmDialog(false);
     setConfirmError('');
+    setConfirmFieldErrors({});
     dialogRef.current?.close?.();
   };
 
@@ -567,6 +570,7 @@ export function ExecutiveSchedulingPage() {
     isMutatingRef.current = true;
     setIsConfirming(true);
     setConfirmError('');
+    setConfirmFieldErrors({});
 
     try {
       const data = await apiClient.post('/api/schedule/confirm', {}, { token });
@@ -582,6 +586,7 @@ export function ExecutiveSchedulingPage() {
     } catch (err) {
       if (err instanceof ApiError && (err.status === 409 || err.status === 400)) {
         setConfirmError(err.message);
+        setConfirmFieldErrors(err.fields && typeof err.fields === 'object' ? err.fields : {});
       } else {
         setConfirmError(err?.message || 'Unable to confirm the schedule.');
       }
@@ -954,6 +959,11 @@ export function ExecutiveSchedulingPage() {
                               <span className={statusBadgeClass(a.status)}>
                                 {statusLabel(a.status)}
                               </span>
+                              {(a.status === 'conflict' || a.status === 'unassigned') && a.reason && (
+                                <p className="text-muted" style={{ margin: '4px 0 0', fontSize: '0.8125rem' }}>
+                                  {a.reason}
+                                </p>
+                              )}
                             </td>
                             {!isReadOnly && (
                               <td>
@@ -1023,6 +1033,22 @@ export function ExecutiveSchedulingPage() {
                 </div>
 
                 <div className="drawer-section">
+                  {(editAssignment.status === 'conflict' || editAssignment.status === 'unassigned') &&
+                    editAssignment.reason && (
+                      <div
+                        className={`alert ${editAssignment.status === 'conflict' ? 'alert-danger' : 'alert-warning'}`}
+                        role="status"
+                        style={{ marginBottom: 'var(--space-3)' }}
+                      >
+                        <div className="alert-content">
+                          <div className="alert-title">
+                            {editAssignment.status === 'conflict' ? 'Conflict reason' : 'Unassigned reason'}
+                          </div>
+                          <p style={{ marginBottom: 0 }}>{editAssignment.reason}</p>
+                        </div>
+                      </div>
+                    )}
+
                   <div className="form-group">
                     <label htmlFor="edit-interviewer">Interviewer</label>
                     <select
@@ -1199,7 +1225,14 @@ export function ExecutiveSchedulingPage() {
               {confirmError && (
                 <div className="alert alert-danger" role="alert" style={{ marginTop: 'var(--space-3)' }}>
                   <div className="alert-content">
-                    <p style={{ marginBottom: 0 }}>{confirmError}</p>
+                    <p style={{ marginBottom: Object.keys(confirmFieldErrors).length > 0 ? '8px' : 0 }}>
+                      {confirmError}
+                    </p>
+                    {Object.entries(confirmFieldErrors).map(([key, val]) => (
+                      <p key={key} style={{ margin: '4px 0', fontSize: '0.875rem' }}>
+                        <strong>{key}:</strong> {String(val)}
+                      </p>
+                    ))}
                     <Link to="/executive/applications" className="inline-action-link">
                       Go to Application Review
                     </Link>
@@ -1219,7 +1252,7 @@ export function ExecutiveSchedulingPage() {
                   type="button"
                   className="btn btn-primary"
                   onClick={handleConfirm}
-                  disabled={!canConfirm || isConfirming}
+                  disabled={isConfirming}
                 >
                   {isConfirming ? 'Confirming...' : 'Confirm Schedule'}
                 </button>

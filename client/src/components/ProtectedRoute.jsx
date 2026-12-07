@@ -10,7 +10,7 @@ const ROLE_DISPLAY = {
 };
 
 export function ProtectedRoute({ allowedRoles, children }) {
-  const { user, isAuthenticated, isLoading, sessionError, retrySession } = useAuth();
+  const { user, isAuthenticated, isLoading, sessionError, authNotice, retrySession } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -46,7 +46,13 @@ export function ProtectedRoute({ allowedRoles, children }) {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: location, authNotice: authNotice || undefined }}
+      />
+    );
   }
 
   if (Array.isArray(allowedRoles) && allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {

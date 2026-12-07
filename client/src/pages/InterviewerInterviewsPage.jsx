@@ -37,20 +37,28 @@ function InterviewCard({ interview, onAssessmentSubmitted }) {
   const [submitting, setSubmitting] = useState(false);
   const [openingCv, setOpeningCv] = useState(false);
   const [cvError, setCvError] = useState('');
+  const [cvPreviewUrl, setCvPreviewUrl] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [assessment, setAssessment] = useState(interview.assessment || null);
 
+  useEffect(() => {
+    return () => {
+      if (cvPreviewUrl) URL.revokeObjectURL(cvPreviewUrl);
+    };
+  }, [cvPreviewUrl]);
+
   const openCv = async () => {
+    const cvPath = interview.cvUrl || `/api/applications/${encodeURIComponent(interview.applicationId)}/cv`;
     if (openingCv) return;
     setOpeningCv(true);
     setCvError('');
     try {
-      const file = await apiClient.get(interview.cvUrl, { responseType: 'blob' });
+      const file = await apiClient.get(cvPath, { responseType: 'blob' });
+      if (cvPreviewUrl) URL.revokeObjectURL(cvPreviewUrl);
       const url = URL.createObjectURL(file);
-      const opened = window.open(url, '_blank', 'noopener,noreferrer');
-      if (!opened) setCvError('Your browser blocked the CV window. Please allow pop-ups and try again.');
-      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setCvPreviewUrl(url);
+      window.open(url, '_blank', 'noopener,noreferrer');
     } catch (err) {
       setCvError(err.message || 'Unable to open this CV.');
     } finally {
@@ -106,6 +114,18 @@ function InterviewCard({ interview, onAssessmentSubmitted }) {
         </button>
       </div>
       {cvError ? <p className="field-error" role="alert">{cvError}</p> : null}
+      {cvPreviewUrl ? (
+        <div className="cv-preview-box">
+          <div className="cv-preview-bar">
+            <span className="text-muted">PDF Preview: {interview.applicantName} ({interview.applicationId})</span>
+            <div className="header-actions">
+              <a href={cvPreviewUrl} download={`${interview.applicationId}_CV.pdf`} className="btn btn-outline">Download PDF</a>
+              <button type="button" className="btn btn-outline" onClick={() => { URL.revokeObjectURL(cvPreviewUrl); setCvPreviewUrl(''); }}>Hide Preview</button>
+            </div>
+          </div>
+          <iframe title={`CV preview for ${interview.applicantName}`} src={cvPreviewUrl} className="cv-preview-frame" />
+        </div>
+      ) : null}
 
       {assessment ? <AssessmentSummary assessment={assessment} /> : (
         <form className="interviewer-assessment-form" onSubmit={submitAssessment}>

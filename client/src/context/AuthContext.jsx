@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { apiClient, getStoredToken, setStoredToken } from '../api/client';
+import { apiClient, getStoredToken, setStoredToken, setUnauthorizedHandler } from '../api/client';
 
 const AuthContext = createContext(null);
 
@@ -21,8 +21,28 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(() => Boolean(getStoredToken()));
   const [sessionError, setSessionError] = useState(null);
+  const [authNotice, setAuthNotice] = useState('');
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const skipRestoreTokenRef = useRef(null);
+
+  const handleSessionExpired = useCallback((serverMessage) => {
+    skipRestoreTokenRef.current = null;
+    setStoredToken(null);
+    setToken(null);
+    setUser(null);
+    setSessionError(null);
+    setIsLoading(false);
+    setAuthNotice(
+      serverMessage
+        ? `Your session is no longer valid (${serverMessage}). Please sign in again.`
+        : 'Your session has expired. Please sign in again.'
+    );
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(handleSessionExpired);
+    return () => setUnauthorizedHandler(null);
+  }, [handleSessionExpired]);
 
   useEffect(() => {
     if (!token) {
@@ -51,20 +71,21 @@ export function AuthProvider({ children }) {
       .catch((err) => {
         if (err && err.name === 'AbortError') return;
         if (err.status === 401) {
-          setStoredToken(null);
-          setToken(null);
-          setUser(null);
-          setSessionError(null);
+          handleSessionExpired(err.message);
         } else {
           setSessionError(err.message || 'Unable to verify your session.');
+          setIsLoading(false);
         }
-        setIsLoading(false);
       });
 
     return () => {
       controller.abort();
     };
-  }, [token, restoreAttempt]);
+  }, [token, restoreAttempt, handleSessionExpired]);
+
+  const clearAuthNotice = useCallback(() => {
+    setAuthNotice('');
+  }, []);
 
   const retrySession = useCallback(() => {
     skipRestoreTokenRef.current = null;
@@ -82,6 +103,7 @@ export function AuthProvider({ children }) {
     setToken(data.token);
     setUser(data.user);
     setSessionError(null);
+    setAuthNotice('');
     setIsLoading(false);
     return data;
   }, []);
@@ -100,6 +122,7 @@ export function AuthProvider({ children }) {
       setToken(null);
       setUser(null);
       setSessionError(null);
+      setAuthNotice('');
       setIsLoading(false);
     }
   }, [token]);
@@ -111,11 +134,13 @@ export function AuthProvider({ children }) {
       isAuthenticated: Boolean(user && token),
       isLoading,
       sessionError,
+      authNotice,
+      clearAuthNotice,
       login,
       logout,
       retrySession
     }),
-    [user, token, isLoading, sessionError, login, logout, retrySession]
+    [user, token, isLoading, sessionError, authNotice, clearAuthNotice, login, logout, retrySession]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

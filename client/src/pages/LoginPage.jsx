@@ -21,6 +21,14 @@ const DEMO_ACCOUNTS = [
     note: 'Owns seed applications A01 & A02'
   },
   {
+    key: 'studentB',
+    label: 'Applicant (studentB)',
+    role: 'Applicant',
+    email: 'studentb@clubflow.test',
+    password: 'studentb-demo',
+    note: 'Owns seed application A03'
+  },
+  {
     key: 'int-content',
     label: 'Interviewer · Content (int-content)',
     role: 'Interviewer',
@@ -53,7 +61,7 @@ function validateLoginFields(email, password) {
 }
 
 export function LoginPage() {
-  const { user, isAuthenticated, login, logout } = useAuth();
+  const { user, isAuthenticated, authNotice, clearAuthNotice, login, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -81,6 +89,7 @@ export function LoginPage() {
   const returnPath = fromLocation
     ? `${fromLocation.pathname}${fromLocation.search || ''}${fromLocation.hash || ''}`
     : null;
+  const sessionNotice = authNotice || location.state?.authNotice || '';
 
   const handleQuickFill = (account) => {
     setEmail(account.email);
@@ -186,6 +195,24 @@ export function LoginPage() {
           )}
         </div>
       </div>
+
+      {!isAuthenticated && sessionNotice && (
+        <div className="alert alert-warning" role="alert" aria-label="Session expired notification">
+          <div className="alert-content">
+            <div className="alert-title">Session expired — please sign in again</div>
+            <p style={{ marginBottom: 0 }}>{sessionNotice}</p>
+          </div>
+          {authNotice && (
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={clearAuthNotice}
+            >
+              Dismiss
+            </button>
+          )}
+        </div>
+      )}
 
       {isAuthenticated && (
         <div className="alert alert-info" role="status" aria-label="Current active session">
