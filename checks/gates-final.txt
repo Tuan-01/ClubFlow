@@ -1,0 +1,215 @@
+# ClubFlow — Final Gate Verification Output (Fresh Copy)
+Timestamp (UTC): 2026-12-07T16:17:53.973Z
+Fresh Copy Path: D:\Temp\ClubFlow-fresh
+Commit: 328c5b4 (328c5b46fb1c7c15fba797917612b38f4191bb12)
+Commit Subject: docs(self-assessment): replace PA4 report with honest PA5 self-assessment
+Runtime: Node.js v24.18.0, npm 11.16.0
+Setup Executed: git clone -c core.autocrlf=false, npm ci (root), cd server && npm ci --ignore-scripts, cd client && npm ci, server/.env configured from server/.env.example (local PostgreSQL credentials & local test JWT_SECRET — values omitted)
+
+==============================================================================
+Gate 1 - Formatter check (Prettier)
+Command: npm run format:check
+Started (UTC): 2026-12-07T16:17:53.974Z
+Exit Code: 0
+------------------------------------------------------------------------------
+
+> clubflow@1.0.0 format:check
+> prettier --check "client/src/**/*.{js,jsx,css}" "server/src/**/*.js" "server/test/**/*.js"
+
+Checking formatting...
+All matched files use Prettier code style!
+
+==============================================================================
+Gate 2 - Linter (ESLint)
+Command: npm run lint
+Started (UTC): 2026-12-07T16:17:55.665Z
+Exit Code: 0
+------------------------------------------------------------------------------
+
+> clubflow@1.0.0 lint
+> eslint "client/src/**/*.{js,jsx}" "server/src/**/*.js" "server/test/**/*.js"
+
+==============================================================================
+Gate 3 - Server tests (node:test + PostgreSQL 17)
+Command: npm test
+Started (UTC): 2026-12-07T16:17:58.207Z
+Exit Code: 0
+------------------------------------------------------------------------------
+
+> clubflow@1.0.0 test
+> npm --prefix server test
+
+
+> clubflow-server@1.0.0 test
+> node --test --test-concurrency=1 "test/**/*.test.js"
+
+▶ Server architecture smoke checks
+  ✔ GET /api/health responds 200 ok (29.7804ms)
+  ✔ Malformed JSON returns 400 in standard error shape without stack trace (21.8848ms)
+  ✔ Unknown Origin header does not receive wildcard or reflected CORS header (6.6051ms)
+✔ Server architecture smoke checks (59.7677ms)
+▶ 01 — Authentication & Security (C2, S1, S2)
+  ▶ POST /api/auth/login
+    ✔ logs in studentA with valid credentials and returns HS256 JWT (<=24h) without password fields (119.2575ms)
+    ✔ logs in exec with valid credentials and returns HS256 JWT (<=24h) and studentId null (87.4059ms)
+    ✔ returns identical 401 INVALID_CREDENTIALS error message and empty fields for wrong password and unknown email (92.2213ms)
+    ✔ returns 400 VALIDATION_ERROR with field errors when email or password is missing or blank (18.0554ms)
+    ✔ ignores client-supplied role escalation in login request body (84.5937ms)
+  ✔ POST /api/auth/login (402.6346ms)
+  ▶ GET /api/auth/me & POST /api/auth/logout
+    ✔ returns authenticated user profile on GET /api/auth/me and { ok: true } on POST /api/auth/logout (98.7929ms)
+    ✔ rejects missing, malformed, wrong-secret, alg:none, expired, and tampered tokens with 401 UNAUTHORIZED (68.9803ms)
+  ✔ GET /api/auth/me & POST /api/auth/logout (168.1655ms)
+  ▶ Security S1 — Login injection protection
+    ✔ rejects SQL and NoSQL-style injection payloads without 500 and leaves users table intact (284.9127ms)
+  ✔ Security S1 — Login injection protection (285.1615ms)
+  ▶ Security S2 — Startup secret enforcement
+    ✔ fails fast with non-zero exit when JWT_SECRET is empty and works normally when JWT_SECRET is set (235.0213ms)
+  ✔ Security S2 — Startup secret enforcement (235.2268ms)
+✔ 01 — Authentication & Security (C2, S1, S2) (2096.6868ms)
+▶ 02 — Campaigns & Interview Setup (C1, C3, C4, R1)
+  ▶ GET /api/campaign/public & GET /api/campaign
+    ✔ returns published public campaign without auth and omits executive-only fields (984.742ms)
+    ✔ returns full campaign config for executive and rejects non-executives (403) and unauthenticated callers (401) (962.2379ms)
+    ✔ returns 404 CAMPAIGN_NOT_PUBLISHED on public endpoint when campaign is draft, while executive GET /api/campaign returns 200 draft (939.6601ms)
+    ✔ returns 404 CAMPAIGN_NOT_PUBLISHED on public endpoint when database has no campaign (1015.7211ms)
+  ✔ GET /api/campaign/public & GET /api/campaign (3903.4127ms)
+  ▶ PUT /api/campaign/draft
+    ✔ saves draft edits (including adding and removing a position row), updates draftSavedAt, and persists to DB (1065.2101ms)
+    ✔ rejects malformed draft field types with 400 VALIDATION_ERROR and error.fields while accepting valid drafts (1077.0284ms)
+    ✔ blocks non-executives with 403 FORBIDDEN while allowing executive draft saves (971.8949ms)
+  ✔ PUT /api/campaign/draft (3114.742ms)
+  ▶ Rule R1 — POST /api/campaign/publish
+    ✔ rejects invalid draft publish payloads with 400 VALIDATION_ERROR, keeps campaign in draft, and publishes when valid (1008.43ms)
+    ✔ blocks non-executives from publishing with 403 FORBIDDEN while allowing executive publish (1056.3148ms)
+  ✔ Rule R1 — POST /api/campaign/publish (2065.2572ms)
+  ▶ applicationsOpen vs APP_TODAY & POST /api/campaign/close
+    ✔ computes applicationsOpen using APP_TODAY (2026-11-18): true inside window, false when closed by date (1009.6058ms)
+    ✔ rejects POST /api/campaign/close with 409 CAMPAIGN_NOT_PUBLISHED when campaign is draft (959.8483ms)
+    ✔ closes a published campaign (status: closed, applicationsOpen: false) and reflects it on public view while blocking non-executives (967.404ms)
+  ✔ applicationsOpen vs APP_TODAY & POST /api/campaign/close (2937.2984ms)
+  ▶ Unknown and sensitive fields handling
+    ✔ rejects (400) or strips unknown/sensitive fields on PUT /api/campaign/draft, POST /api/campaign/publish, and PUT /api/interview-setup (1099.6828ms)
+  ✔ Unknown and sensitive fields handling (1099.9374ms)
+  ▶ GET /api/interview-setup & PUT /api/interview-setup
+    ✔ returns full interview setup for executive and blocks non-executives (403) and unauthenticated callers (401) (960.6019ms)
+    ✔ rejects invalid duration, empty/unknown rooms, unknown position/interviewer IDs, and bad slot formats with 400 VALIDATION_ERROR (1090.6058ms)
+    ✔ persists valid PUT /api/interview-setup updates (slotDurationMinutes: 30, rooms, interviewers) and rejects non-executives with 403 (975.4356ms)
+  ✔ GET /api/interview-setup & PUT /api/interview-setup (3027.0232ms)
+✔ 02 — Campaigns & Interview Setup (C1, C3, C4, R1) (17427.9952ms)
+▶ 03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R2, S5)
+  ▶ 1. Read & Export (GET /mine, GET /, GET /export, GET /:id, GET /:id/cv)
+    ✔ GET /api/applications/mine returns only A01 and A02 without internalNote for studentA, and 403 for exec (943.5057ms)
+    ✔ GET /api/applications and GET /api/applications/export return 200 (with CSV charset) for exec and 403 for studentA (998.5939ms)
+    ✔ GET /api/applications/:id and /:id/cv enforce internalNote visibility, stream %PDF- bytes, and return 404 for A99 (965.3611ms)
+  ✔ 1. Read & Export (GET /mine, GET /, GET /export, GET /:id, GET /:id/cv) (2908.2619ms)
+  ▶ 2. Rule R2 — POST /api/applications validation & campaign status
+    ✔ accepts a valid application for pos-design (PDF %PDF-, <= 300 words, valid slots) with 201 and no internalNote leak (927.8425ms)
+    ✔ rejects motivationStatement > 300 words and invalid club availability slot with 400 VALIDATION_ERROR without DB/file writes, while accepting valid submission (940.8091ms)
+    ✔ rejects submissions when campaign is closed with 409 CAMPAIGN_CLOSED without DB/file writes, after accepting while open (1059.564ms)
+  ✔ 2. Rule R2 — POST /api/applications validation & campaign status (2928.6837ms)
+  ▶ 3. Security S5 — CV Upload Validation & Path Traversal Protection
+    ✔ rejects a 5 MB + 1 byte PDF with 413/400 standard error envelope and writes no file, while accepting a valid PDF (972.3572ms)
+    ✔ rejects an HTML file disguised as cv.pdf (Content-Type: application/pdf) with 400 VALIDATION_ERROR without DB/file writes, while accepting a real PDF (1020.8434ms)
+    ✔ stores a valid PDF named ../../index.js under a randomized filename inside UPLOAD_DIR and serves it via /:id/cv as application/pdf (958.3914ms)
+  ✔ 3. Security S5 — CV Upload Validation & Path Traversal Protection (2952.0309ms)
+  ▶ 4. Rule R3 — Duplicate Position Prevention & Multi-Position Applications
+    ✔ rejects duplicate submission by studentA for pos-content with 409 DUPLICATE_APPLICATION naming A01 without DB/file writes, and allows applying to pos-design without altering A01 or A02 (1128.8099ms)
+  ✔ 4. Rule R3 — Duplicate Position Prevention & Multi-Position Applications (1128.9871ms)
+  ▶ 5. Rule R4 — Independent Screening Decisions & Executive-Only Internal Notes
+    ✔ updates only A01 screeningStatus (shortlisted then rejected) and statistics without changing A02, while enforcing role/404/400 checks (1030.1448ms)
+    ✔ updates internalNote on A01 only, keeps A02 note empty, never leaks note to studentA, and enforces role/404/400 checks (1128.9534ms)
+  ✔ 5. Rule R4 — Independent Screening Decisions & Executive-Only Internal Notes (2159.3832ms)
+  ▶ 6. Security S1 — Parameterized Filtering, Sorting & Search Injection Protection
+    ✔ safely handles SQL and NoSQL-style injection payloads on GET /api/applications and /export without 500 or filter bypass, leaving data and login intact (1348.4979ms)
+  ✔ 6. Security S1 — Parameterized Filtering, Sorting & Search Injection Protection (1348.703ms)
+✔ 03 — Applications, R2 Validation & S5 Upload Security (C5, C6, C7, R2, S5) (14610.0058ms)
+▶ 04 — Scheduling & R5
+  ▶ R5 — Schedule generation rules
+    ✔ should schedule only shortlisted applications (1030.1425ms)
+    ✔ should reject saving when no schedule has been generated (966.8734ms)
+    ✔ should reject exporting when no schedule has been generated (974.4779ms)
+  ✔ R5 — Schedule generation rules (2972.2893ms)
+  ✔ should return the initial schedule state (998.2342ms)
+✔ 04 — Scheduling & R5 (5094.3442ms)
+▶ R6 — Recheck overlap on edit
+  ✔ should return 404 when editing a non-existent assignment (967.1116ms)
+  ✔ should update an assignment when the new time has no conflict (1067.7991ms)
+  ✔ should reject editing an assignment with invalid time range (988.2868ms)
+  ✔ should mark A01 and A02 as conflict when edited into the same time slot (1178.4884ms)
+✔ R6 — Recheck overlap on edit (4202.2426ms)
+▶ R7 — Confirmation conditions and lock
+  ✔ should reject confirmation when campaign is not closed (944.8389ms)
+  ✔ should reject confirmation when submitted applications remain (1016.4597ms)
+  ✔ should reject confirmation when schedule has unassigned applications (1015.0849ms)
+  ✔ should confirm a valid schedule and make it read-only (1178.8865ms)
+✔ R7 — Confirmation conditions and lock (4155.725ms)
+▶ C10 — Interviewer assigned interviews
+  ✔ should return only interviews assigned to the signed-in interviewer (1079.6202ms)
+✔ C10 — Interviewer assigned interviews (2438.1313ms)
+▶ R8 — Interview assessment submission
+  ✔ should reject assessment submission before schedule confirmation (923.4788ms)
+  ✔ should allow only the assigned interviewer to submit an assessment (997.9636ms)
+  ✔ should allow an assigned interviewer to submit only one assessment (1034.3565ms)
+  ✔ should reject an invalid assessment score (1043.1613ms)
+  ✔ should reject blank assessment feedback (1040.8928ms)
+✔ R8 — Interview assessment submission (5040.5903ms)
+▶ C11 — Executive results management
+  ✔ should return the initial pending results after schedule confirmation (1052.3546ms)
+  ✔ should update the final result of one application (1027.8536ms)
+  ✔ should reject publishing while pending results remain (1004.9707ms)
+  ✔ should publish results and create notifications (1099.0453ms)
+  ✔ should return only the signed-in applicant notifications (1063.3158ms)
+  ✔ should allow an applicant to mark their notification as read (1076.8009ms)
+✔ C11 — Executive results management (6325.029ms)
+▶ S4 — Application ownership and role authorization
+  ✔ should allow studentA to read A01 but deny studentB access to A01 and its CV (976.3536ms)
+  ✔ should return 401 when opening a CV without an access token (946.716ms)
+  ✔ should deny int-comms access to A01 and its CV after C9 (1154.1096ms)
+✔ S4 — Application ownership and role authorization (4539.0649ms)
+▶ S4 — Applicant cannot perform Executive operations
+  ✔ should deny studentA screening, scheduling, and results operations (944.4817ms)
+✔ S4 — Applicant cannot perform Executive operations (944.7642ms)
+▶ S4 — internalNote must never leak to applicants or interviewers
+  ✔ should hide A01 internalNote before C9, after C9, and after assessment submission (1482.5056ms)
+✔ S4 — internalNote must never leak to applicants or interviewers (1482.7827ms)
+ℹ tests 70
+ℹ suites 30
+ℹ pass 70
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 71889.7204
+
+==============================================================================
+Gate 4 - Client production build (Vite)
+Command: npm run build
+Started (UTC): 2026-12-07T16:19:11.131Z
+Exit Code: 0
+------------------------------------------------------------------------------
+
+> clubflow@1.0.0 build
+> npm --prefix client run build
+
+
+> clubflow-client@0.1.0 build
+> vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 58 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.42 kB │ gzip:   0.28 kB
+dist/assets/index-9iqzWi6p.css   51.06 kB │ gzip:   7.99 kB
+dist/assets/index-Cu0FigzU.js   431.09 kB │ gzip: 122.35 kB
+✓ built in 1.28s
+
+==============================================================================
+Summary
+------------------------------------------------------------------------------
+- Gate 1 - Formatter check (Prettier): `npm run format:check` -> exit 0 (PASS)
+- Gate 2 - Linter (ESLint): `npm run lint` -> exit 0 (PASS)
+- Gate 3 - Server tests (node:test + PostgreSQL 17): `npm test` -> exit 0 (PASS)
+- Gate 4 - Client production build (Vite): `npm run build` -> exit 0 (PASS)
